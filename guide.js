@@ -1,0 +1,12 @@
+export const steps=[
+ [7,'Prepare the bench','Switch off and unplug the PSU. Use a grounded anti-static strap and a clear, dry surface. Remove both side panels. Match the ATX standoffs to the board holes and remove extras. Keep the board on its box for the next steps.'],
+ [1,'Seat the processor','Open the AM5 retention arm and frame. Hold the CPU by its edges. Align the corner triangles and lower it flat without pressure. Check that it sits level before closing the frame and latch. Save the socket cap.'],
+ [3,'Install both DIMMs','Check the board manual for A2 and B2, usually the second and fourth slots from the CPU. Open the clips, line up the notch and press evenly until locked. Start at default memory speed.'],
+ [4,'Fit the NVMe drive','Remove the primary M.2 shield. Set the retainer to 2280. Slide the SSD into the socket at a shallow angle and secure it flat. Peel the thermal pad film and replace the shield.'],
+ [6,'Mount the heatsink','Keep the AM5 backplate. Use the supplied AM5 brackets and spacers per the cooler manual. Remove the base film. Apply paste only if none is pre-applied. Tighten alternate screws gradually. Aim airflow rearward and connect CPU_FAN.'],
+ [2,'Secure the motherboard','Check the rear I/O shield. Lower the board onto its matching standoffs. Start all screws before tightening gently. Connect front panel, USB, audio and fan leads using the board diagram.'],
+ [5,'Route power','With AC disconnected, mount the PSU facing its ventilated intake. Use only cables supplied for this PSU. Route and latch the ATX 24-pin and board CPU EPS leads. Keep wires clear of fans. Power any fan hub as specified.'],
+ [0,'Install the RTX PRO','Remove the two slot covers aligned with the upper CPU-connected ×16 slot. Open its latch, seat the card evenly and screw the bracket down. Fully seat the native GPU 16-pin cable at both ends. Leave slack and avoid tight bends or side-panel pressure.'],
+ [7,'First boot','Check for loose screws, protective films and unlatched cables. Connect the display to the GPU, keyboard and mains. Switch on and allow time for DDR5 training. Enter UEFI to verify CPU temperature, fan RPM, memory and NVMe detection. Shut down if temperatures rapidly climb.'],
+ [4,'Commission the rig','Install your OS, AMD chipset and NVIDIA professional drivers. Check stability and temperatures at stock settings before trying a memory profile. Run a memory test and a short monitored workload. Stop if errors or overheating appear.']
+]
