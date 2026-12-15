@@ -1,0 +1,214 @@
+import * as T from 'three'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {garage} from './garage'
+import {rig} from './viewer'
+
+export const order=[2,1,3,4,6,5,0]
+export const actions=['Mount board','Seat processor','Fit memory','Insert SSD','Mount cooler','Install PSU','Seat graphics card','Take screwdriver','Tighten upper screw','Tighten lower screw','Take power cable','Connect 16-pin','Power on','Stress test']
+const centers=[[-.53,-.53,0],[-.77,1,-.67],[-.59,.39,-.87],[.43,1,-.4],[-.65,.03,-.68],[-1.23,-1.78,0],[-.77,1,0]]
+const heights=[.42,.12,.28,.42,.11,.53,.85]
+const V=(...args)=>new T.Vector3(...args)
+export function start(el,b,s,ui){
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.1,80)
+ const renderer=new T.WebGLRenderer({antialias:true})
+ const canvas=renderer.domElement
+ renderer.setPixelRatio(Math.min(1.65,devicePixelRatio))
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+ renderer.shadowMap.autoUpdate=false
+ el.append(canvas)
+ const controls=new OrbitControls(camera,canvas)
+ controls.enablePan=false;controls.enableDamping=true;controls.dampingFactor=.15
+ controls.minPolarAngle=.44;controls.maxPolarAngle=1.67
+ controls.minAzimuthAngle=-1.32;controls.maxAzimuthAngle=1.32
+ controls.minDistance=4;controls.maxDistance=17
+ const rigRoot=new T.Group()
+ rigRoot.position.set(.86,0,0);rigRoot.rotation.y=-.62;scene.add(rigRoot)
+ const {groups,lights,fans,wires}=rig(rigRoot,b)
+ const room=garage(scene,b,s)
+ const hemi=new T.HemisphereLight(0xc7deff,0x956959,1.32)
+ scene.add(hemi)
+ const sun=new T.DirectionalLight(0xfff4e3,2.7)
+ sun.position.set(-3,9,4);sun.castShadow=true
+ Object.assign(sun.shadow.camera,{left:-9,right:9,top:7,bottom:-7,near:.2,far:25})
+ sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.012
+ scene.add(sun)
+ function light(color,power,x,y,z,r){
+ const l=new T.PointLight(color,power,r,1.5);l.position.set(x,y,z);scene.add(l);return l
+ }
+ light(0x419dff,23,-4,1,1,9)
+ light(0xff6515,45,5.6,2,-2.6,10)
+ light(0x84cfff,9,.1,2,2.3,5)
+ light(0x8473ff,12,3,.3,1.5,5)
+ const power=light(0x41ffce,0,1,1,1.4,5)
+ const marker=el.parentElement.querySelector('#marker')
+ const pressed=new Set()
+ const stage=()=>b.job??6
+ let held=false,drag=false,down,loose,destination,source,travel,exploded=false,anim=0,disposed=false
+ const toWorld=p=>rigRoot.localToWorld(V(...p))
+ function home(close=false){
+ controls.target.set(close?.75:0,close?.05:-.2,close?0:.35)
+ camera.position.set(close?-1.45:0,close?1:4.25,close?7.7:12.45)
+ controls.update()
+ }
+ function resize(){
+ const w=el.clientWidth,h=el.clientHeight
+ camera.aspect=w/h
+ camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.max(.316,.455/camera.aspect)))
+ camera.updateProjectionMatrix();renderer.setSize(w,h)
+ }
+ home()
+ const observer=new ResizeObserver(resize);observer.observe(el);resize()
+ const ghost=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0x5ef7eb,opacity:.28,transparent:true,depthWrite:false}))
+ rigRoot.add(ghost)
+ const dots=[-.37,-.7].map(y=>{
+ const m=new T.Mesh(new T.CylinderGeometry(.08,.08,.05,16),new T.MeshStandardMaterial({color:0xcad0de}))
+ m.position.set(-2.16,y,1.14);m.rotation.x=Math.PI/2;rigRoot.add(m);return m
+ })
+ function arrange(){
+ const n=stage(),slot=order[n]
+ held=false;drag=false;controls.enabled=true;ghost.visible=false;loose=null;travel=null
+ for(const [i,g] of groups.entries()){
+ rigRoot.add(g);g.visible=i===7||order.indexOf(i)<n
+ g.rotation.set(0,0,0);g.position.set(0,0,0)
+ if(exploded)g.position.set(...[[0,-.5,2],[-.5,1,1],[0,0,0],[1,0,1],[1,-.2,2],[0,0,1],[-1,1,3],[0,0,-1]][i])
+ }
+ for(const wire of wires)wire.visible=n>=12&&!exploded
+ room.pad.visible=n<7
+ room.driver.visible=n!==8&&n!==9
+ room.lead.visible=n<=10
+ dots.forEach((m,i)=>m.visible=n>8+i)
+ power.intensity=n===13?8:0;room.monitor(n===13)
+ if(slot!==undefined){
+ loose=groups[slot];loose.visible=true;scene.add(loose)
+ loose.rotation.set([1,2,3,4].includes(slot)?-Math.PI/2:0,.17,0,'YXZ')
+ source=V(-3.15,-2.45+heights[slot],1.75)
+ loose.position.copy(source).sub(V(...centers[slot]).applyQuaternion(loose.quaternion))
+ destination=toWorld(centers[slot])
+ ghost.position.set(...centers[slot])
+ ghost.scale.set(...[[3.22,.53,1.55],[.7,.7,.18],[3,3.3,.2],[.45,1.48,.68],[1.14,.3,.15],[2,.86,2],[1.4,1.28,1.3]][slot])
+ }else{
+ source=[room.driver.position,toWorld([-2.16,-.37,1.14]),toWorld([-2.16,-.7,1.14]),V(6,-2.15,1.3),toWorld([.65,-.52,.81]),toWorld([1.94,2.38,.82]),room.stand.position][n-7]
+ }
+ renderer.shadowMap.needsUpdate=true
+ ui.hud(n,held,exploded)
+ }
+ arrange()
+ function project(v){
+ const p=v.clone().project(camera)
+ return {x:(p.x+1)*canvas.clientWidth/2,y:(1-p.y)*canvas.clientHeight/2}
+ }
+ function hold(){
+ if(exploded){exploded=false;arrange()}
+ held=true;ghost.visible=true
+ loose.rotation.copy(rigRoot.rotation)
+ move(destination.clone().add(V(-1.8,.48,2.25)))
+ ui.hud(stage(),true,false);ui.sound('lift')
+ }
+ function move(p){
+ loose.position.copy(p).sub(V(...centers[order[stage()]]).applyQuaternion(loose.quaternion))
+ }
+ function advance(){
+ b.job=stage()+1
+ ui.sound(stage()===13?'boot':'snap')
+ arrange()
+ }
+ function act(){
+ if(travel||disposed)return
+ if(exploded){exploded=false;arrange();return}
+ if(stage()===13)return ui.open('lab')
+ if(!loose)return advance()
+ if(!held)return hold()
+ travel={from:loose.position.clone(),to:rigRoot.position.clone(),start:performance.now()}
+ ghost.visible=false
+ }
+ function hit(e){
+ const ray=new T.Raycaster()
+ ray.setFromCamera({x:e.clientX/canvas.clientWidth*2-1,y:1-e.clientY/canvas.clientHeight*2},camera)
+ let obj=ray.intersectObjects([...groups.filter(g=>g.visible),room.driver,room.lead,room.stand].filter(g=>g.visible))[0]?.object
+ while(obj&&obj.userData.slot===undefined&&!obj.userData.action)obj=obj.parent
+ return obj
+ }
+ function near(e,v,range){
+ const p=project(v);return Math.hypot(e.clientX-p.x,e.clientY-p.y)<range
+ }
+ function press(e){
+ if(e.button!==0||travel)return
+ down={x:e.clientX,y:e.clientY,hit:hit(e)}
+ if(loose&&!exploded&&(down.hit===loose||(!held&&near(e,source,34)))){
+ controls.enabled=false;drag=true
+ if(!held)hold()
+ canvas.setPointerCapture(e.pointerId)
+ }
+ }
+ canvas.addEventListener('pointerdown',press,true)
+ canvas.onpointermove=e=>{
+ if(!drag||!held||travel)return
+ const p=V(e.clientX/canvas.clientWidth*2-1,1-e.clientY/canvas.clientHeight*2,.5).unproject(camera)
+ move(camera.position.clone().addScaledVector(p.sub(camera.position).normalize(),camera.position.distanceTo(destination)*.78))
+ }
+ canvas.onpointerup=e=>{
+ if(!down)return
+ const {hit:obj,x,y}=down;down=null
+ const moved=Math.hypot(e.clientX-x,e.clientY-y)>6
+ if(drag){
+ drag=false;controls.enabled=true
+ if(moved&&near(e,destination,Math.max(55,canvas.clientHeight*.13)))act()
+ else if(moved){ui.toast('Align the part with the highlighted slot');arrange()}
+ return
+ }
+ if(moved)return
+ const a=obj?.userData.action
+ if(held&&near(e,destination,100))return act()
+ if(held)return
+ if(near(e,source,38)||a==='driver'&&stage()===7||a==='cable'&&stage()===10)return act()
+ if(a==='lab')ui.open(a)
+ else if(obj?.userData.slot!==undefined)ui.open('part'+obj.userData.slot)
+ else if(a)ui.toast('Follow the current objective first')
+ }
+ canvas.onpointercancel=()=>{down=null;arrange()}
+ function key(e){
+ if(document.querySelector('dialog').open)return
+ if(e.type==='keyup')return pressed.delete(e.code)
+ if(e.repeat)return
+ if(e.code==='KeyE')act()
+ if(e.code==='KeyR'){home();exploded=false;arrange()}
+ if(e.code==='Escape')arrange()
+ if(e.code==='KeyF')home(true)
+ pressed.add(e.code)
+ }
+ const flush=()=>pressed.clear()
+ window.addEventListener('keydown',key);window.addEventListener('keyup',key);window.addEventListener('blur',flush)
+ let last=performance.now()
+ function frame(t){
+ const dt=Math.min(.06,(t-last)/1000);last=t
+ if(document.querySelector('dialog').open){flush();return}
+ if(pressed.size){
+ const dx=Number(pressed.has('KeyD'))-Number(pressed.has('KeyA'))
+ const dz=Number(pressed.has('KeyS'))-Number(pressed.has('KeyW'))
+ camera.position.x=T.MathUtils.clamp(camera.position.x+dx*dt*5,-9,9)
+ camera.position.z=T.MathUtils.clamp(camera.position.z+dz*dt*5,3.4,16)
+ }
+ controls.update()
+ if(travel){
+ const k=Math.min(1,Math.max(0,(t-travel.start)/430))
+ loose.position.lerpVectors(travel.from,travel.to,1-(1-k)**3)
+ if(k===1)advance()
+ }
+ if(stage()===13)for(const fan of fans)fan.rotation.z=t*.004
+ for(const l of lights)l.material.opacity=.21+.05*Math.sin(t*.002)
+ ghost.material.opacity=.28+.12*Math.sin(t*.006)
+ const pos=project(held?destination:source)
+ const mx=marker.offsetWidth/2+10
+ marker.style.left=T.MathUtils.clamp(pos.x,mx,canvas.clientWidth-mx)+'px'
+ marker.style.top=T.MathUtils.clamp(pos.y,128,canvas.clientHeight-114)+'px'
+ marker.hidden=!!travel||exploded
+ renderer.render(scene,camera)
+ }
+ renderer.setAnimationLoop(frame)
+ return {act,home,explode(){exploded=!exploded;home();arrange()},reset(n){b.job=n;exploded=false;home();arrange()},dispose(){
+ disposed=true;renderer.setAnimationLoop(null);observer.disconnect();controls.dispose()
+ window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',flush)
+ scene.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})
+ renderer.dispose();canvas.remove()
+ }}
+}
