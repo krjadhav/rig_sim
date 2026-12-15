@@ -113,3 +113,9 @@ dialog{padding-inline:14px}
 @media(max-height:600px){#objective{top:16%;transform:scale(.74);transform-origin:top left}.keys,.caption{display:none}footer{bottom:8px}.dock{position:static;transform:none;margin:auto}.dock button{padding:3px 10px}header{top:10px}}
 
 #marker:before,#marker:after{pointer-events:none}
+#client{position:absolute;top:13%;right:2.6vw}
+#client button{background:#10151df0;border:1px solid var(--o);padding:10px 14px;border-radius:8px;font-size:13px}
+u{font-size:11px;color:var(--green);text-decoration:none}
+@media(max-width:740px){#client{top:auto;right:10px;bottom:98px}#client button{font-size:11px;padding:8px}}
+@media(max-width:420px){nav button,nav button.solo{padding:7px}nav svg{width:16px}header{gap:2px}}
+@media(max-width:360px){nav{gap:1px}nav button,nav button.solo{padding:5px}}

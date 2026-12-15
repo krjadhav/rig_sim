@@ -1,11 +1,12 @@
+import {jobs,evaluate} from './jobs'
 import '@fontsource-variable/inter'
 import '@fontsource/barlow-condensed/600.css'
 import '@fontsource/barlow-condensed/700-italic.css'
 import './style.css'
-import {createIcons,Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee} from 'lucide'
+import {createIcons,Briefcase,Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee} from 'lucide'
 import {initial,parts,slots,bill,simulate,loads} from './engine'
 import {steps} from './guide'
-const icons={Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee}
+const icons={Briefcase,Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee}
 const $=q=>document.querySelector(q), app=$('#app'), modal=$('dialog')
 const icon=n=>'<i data-lucide="'+n+'"></i>'
 const btn=(a,t,n='',cl='')=>`<button data-a="${a}" class="${cl}" title="${t}">${n?icon(n):''}${cl.includes('solo')?'':t}</button>`
@@ -34,6 +35,7 @@ function hud(n,held,exploded){
  const slot=order[n],row=bill(b).rows[slot]
  const title=n===13?'System online':n===6?'Install the RTX PRO 4500':actions[n]
  const desc=exploded?'Inspect any installed component.':n===13?'Boot complete. Test your build.':row?held?'Align with the glowing socket.':'Pick up the '+row.name+'.':['Secure the card to the case.','Fasten the bracket to the chassis.','Secure the second mounting point.','Find the PSU lead on the bench.','Seat the plug fully, leaving slack.','Start the rig and check the display.'][n-7]
+ $('#client').innerHTML=b.contract==null?'':btn('targets',jobs[b.contract].title+' · '+evaluate(b,b.contract,state.fan).filter(([,ok])=>ok).length+'/'+evaluate(b,b.contract,state.fan).length,'briefcase')
  $('#objective').innerHTML='<small><i></i> '+(n===13?'JOB COMPLETE':'CURRENT OBJECTIVE')+'</small><h1>'+title+'</h1><p>'+desc+'</p><div class="track">'+Array.from({length:13},(_,i)=>'<b class="'+(i<n?'done':i===n?'now':'')+'"></b>').join('')+'</div>'
  $('#marker').innerHTML='<kbd>E</kbd>'+(row&&!held?'Pick up '+['GPU','CPU','board','RAM','SSD','PSU','cooler'][slot]:actions[n])
  $('#explode').classList.toggle('selected',exploded)
@@ -45,8 +47,8 @@ function render(){
  app.innerHTML=`<div id="world"></div>
  <div class="shade"></div>
  <header><strong><em>///</em> RIG<span>SIM</span></strong><div class="bay">GARAGE <span>01</span></div>
- <nav>${btn('bill','Parts','cpu')}${btn('builds','Builds','layers')}${btn('lab','Simulation','activity')}${btn('sound','Toggle sound',state.sound?'volume-2':'volume-x','solo')}${btn('settings','Settings','settings','solo')}</nav></header>
- <section id="objective"></section>
+ <nav>${btn('jobs','Jobs','briefcase')}${btn('bill','Parts','cpu')}${btn('builds','Builds','layers')}${btn('lab','Simulation','activity')}${btn('sound','Toggle sound',state.sound?'volume-2':'volume-x','solo')}${btn('settings','Settings','settings','solo')}</nav></header>
+ <section id="objective"></section><div id="client"></div>
  <button id="marker" data-a="act" hidden></button><div id="toast" role="status"></div>
  <footer><div class="caption"><small>ACTIVE BUILD</small><button data-a="rename">${safe(b.name)} ${icon('pencil')}</button><button data-a="bill">${money(bill(b).total)} <span> / 8 parts</span></button></div>
  <div class="dock">${btn('home','Bench','rotate-ccw')}${btn('focus','Inspect','zoom-in')}<button data-a="explode" id="explode">${icon('expand')}Explode</button>${btn('guide','Guide','book-open')}</div>
@@ -85,7 +87,7 @@ function metrics(){
 }
 function lab(){
  modal.dataset.lab="1"
- show('Simulation lab',`<div class="line">Workload<select id="load">${loads.map(([l],i)=>`<option value="${i}" ${state.load===i?'selected':''}>${l}</option>`).join('')}</select></div>
+ show('Simulation lab',`${b.contract==null?'':btn('targets','Check client targets','briefcase','secondary')}<div class="line">Workload<select id="load">${loads.map(([l],i)=>`<option value="${i}" ${state.load===i?'selected':''}>${l}</option>`).join('')}</select></div>
  ${[['room','Ambient',15,45,'°C'],['fan','Case & CPU fans',30,100,'%']].map(([id,t,min,max,u])=>`<label class="line">${t}<input type="range" id="${id}" min="${min}" max="${max}" value="${state[id]}"><output>${state[id]}</output>${u}</label>`).join('')}
  <div id="results">${metrics()}</div><details><summary>Model assumptions</summary><p>Illustrative steady state, not a benchmark or electrical safety rating. CPU / GPU load ${loads[state.load].slice(1).map(x=>Math.round(x*100)+'%').join(' / ')} of ${b.pick[1]?230:88} / 200 W, plus board, memory and fans. 90% PSU efficiency. No transient spikes.</p><p>Case rise = DC watts divided by fan percentage points × a case factor (0.74–0.8 in denominator). CPU rise uses 0.26 or 0.43 °C/W at 75% fan, GPU 0.215, scaled by inverse square root of fan speed. Flags at 95 / 85 °C. Noise combines assumed fan and GPU levels logarithmically. Dust, real fan curves, acoustics and firmware can change results substantially.</p></details>`)
 }
@@ -96,12 +98,36 @@ function guide(){
  ${b.step?btn('back','Previous step','chevron-left','secondary'):''}
  <p>Follow your exact component manuals first. Keep AC disconnected through step 8. ${link('https://www.intel.com/content/www/us/en/gaming/resources/how-to-build-a-gaming-pc.html','Assembly reference')} · ${link('https://seasonic.com/insights/gpu-upgrading-without-replacing-the-power-supply/','GPU cabling')}</p>`)
 }
+function board(){
+ show('Client jobs',`<p>Use your current build. Each client supplies the RTX PRO 4500. Budgets use catalog prices for every other part. Your badges stay in this browser.</p>`+
+ jobs.map((j,i)=>`<hr><h4>${j.title} ${state.badges?.[i]?'<u>Delivered</u>':''}</h4><p>${j.brief}</p>${btn('contract'+i,b.contract===i?'View targets':'Take job','briefcase','secondary')}`).join(''))
+}
+function targets(){
+ const j=jobs[b.contract],checks=evaluate(b,b.contract,state.fan)
+ show(j.title,`<p>${j.brief}</p><small>${loads[j.load][0]} · ${j.ambient}°C room · ${state.fan}% fans</small>
+ ${checks.map(([text,ok])=>`<div class="line ${ok?'good':'warn'}">${icon(ok?'check':'x')}${text}</div>`).join('')}
+ ${checks.every(([,ok])=>ok)?btn('deliver','Deliver build','check','primary'):btn('close','Return to bench','wrench','primary')}
+ ${btn('bill','Choose parts','cpu','secondary')}${btn('lab','Tune fans','fan','secondary')}${btn('jobs','Other jobs','briefcase','secondary')}${btn('leave','Leave job','x','secondary')}`)
+}
+
 function builds(){
- show('My builds',`<p>The workbench autosaves in this browser. Save a copy before loading another rig.</p>${btn('copy','Save copy of '+safe(b.name),'save','primary')}${btn('new','New starter build','plus','secondary')}`+state.saved.map((s,i)=>`<div class="line list"><div>${safe(s.name)}<p>${money(bill(s).total)} · ${simulate(s).watts} W full load · ${s.step}/10 steps</p></div>${btn('open'+i,'Load')}${btn('delete'+i,'Delete','trash-2','solo')}</div>`).join(''))
+ show('My builds',`<p>The workbench autosaves in this browser. Save a copy before loading another rig.</p>${btn('copy','Save copy of '+safe(b.name),'save','primary')}${btn('new','New starter build','plus','secondary')}`+state.saved.map((s,i)=>`<div class="line list"><div>${safe(s.name)}<p>${money(bill(s).total)} · ${simulate(s).watts} W full load · ${s.job??6}/13 bench steps</p></div>${btn('open'+i,'Load')}${btn('delete'+i,'Delete','trash-2','solo')}</div>`).join(''))
 }
 function update(){modal.close();render()}
 function click(a){
  const i=Number(a.match(/\d+$/)?.[0])
+ if(a==='jobs')return b.contract==null||modal.open?board():targets()
+ if(a==='targets')return targets()
+ if(a.startsWith('contract')){
+ b.contract=i;state.load=jobs[i].load;state.room=jobs[i].ambient
+ update();return targets()
+ }
+ if(a==='leave'){delete b.contract;return update()}
+ if(a==='deliver'&&evaluate(b,b.contract,state.fan).every(([,ok])=>ok)){
+ state.badges??={};state.badges[b.contract]=true
+ state.saved.push({...structuredClone(b),name:jobs[b.contract].title})
+ delete b.contract;update();sound('boot');return toast('Job delivered · Build saved')
+ }
  if(a==='play'||a==='gpu'){modal.close();viewer?.reset(a==='play'?0:6);return}
  if(a==='act')return viewer?.act()
  if(a==='home')return viewer?.home()
@@ -147,7 +173,7 @@ modal.oninput=e=>{
  if(key==='load')return lab()
  e.target.nextElementSibling.value=state[key];$('#results').innerHTML=metrics();save()
 }
-modal.onclose=()=>{if(modal.dataset.lab){delete modal.dataset.lab;render()}}
+modal.onclose=()=>{if(!modal.open&&modal.dataset.lab){delete modal.dataset.lab;render()}}
 modal.oncancel=()=>refresh()
 document.onkeydown=e=>{if(e.key==='Enter'&&$('#name')===document.activeElement)click('title')}
 render()
