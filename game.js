@@ -1,3 +1,5 @@
+import {contactPass} from './lighting'
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {garage} from './garage'
@@ -11,34 +13,40 @@ const V=(...args)=>new T.Vector3(...args)
 export function start(el,b,s,ui){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.1,80)
  const renderer=new T.WebGLRenderer({antialias:true})
+ const pass=contactPass(renderer,scene,camera)
  const canvas=renderer.domElement
  renderer.setPixelRatio(Math.min(1.65,devicePixelRatio))
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.shadowMap.autoUpdate=false
  el.append(canvas)
+ const studio=new RoomEnvironment()
+ const pmrem=new T.PMREMGenerator(renderer)
+ const lightMap=pmrem.fromScene(studio,.04)
+ scene.environment=lightMap.texture;scene.environmentIntensity=.236
+ studio.dispose();pmrem.dispose()
  const controls=new OrbitControls(camera,canvas)
  controls.enablePan=false;controls.enableDamping=true;controls.dampingFactor=.15
  controls.minPolarAngle=.44;controls.maxPolarAngle=1.67
  controls.minAzimuthAngle=-1.32;controls.maxAzimuthAngle=1.32
  controls.minDistance=4;controls.maxDistance=17
  const rigRoot=new T.Group()
- rigRoot.position.set(.86,0,0);rigRoot.rotation.y=-.62;scene.add(rigRoot)
- const {groups,lights,fans,wires}=rig(rigRoot,b)
+ rigRoot.position.set(.86,0,0);rigRoot.rotation.y=-.454;scene.add(rigRoot)
+ const {groups,lights,fans,wires,bundle}=rig(rigRoot,b)
  const room=garage(scene,b,s)
- const hemi=new T.HemisphereLight(0xc7deff,0x956959,1.32)
+ const hemi=new T.HemisphereLight(0xfff4e6,0xb6a492,.87)
  scene.add(hemi)
- const sun=new T.DirectionalLight(0xfff4e3,2.7)
- sun.position.set(-3,9,4);sun.castShadow=true
+ const sun=new T.DirectionalLight(0xffe5c8,3.1)
+ sun.position.set(-5,6,5);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-9,right:9,top:7,bottom:-7,near:.2,far:25})
- sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.012
+ sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.012
  scene.add(sun)
  function light(color,power,x,y,z,r){
  const l=new T.PointLight(color,power,r,1.5);l.position.set(x,y,z);scene.add(l);return l
  }
- light(0x419dff,23,-4,1,1,9)
- light(0xff6515,45,5.6,2,-2.6,10)
- light(0x84cfff,9,.1,2,2.3,5)
- light(0x8473ff,12,3,.3,1.5,5)
+ light(0xffe5cb,16,-4,1,1,9)
+ light(0xffb16a,27,5.6,2,-2.6,10)
+ light(0xfff1d9,5,.1,2,2.3,5)
+ light(0xafcbff,4,3,.3,1.5,5)
  const power=light(0x41ffce,0,1,1,1.4,5)
  const driverHome=room.driver.position.clone()
  const angle=new T.Quaternion().setFromUnitVectors(V(1,0,0),V(-.32,.05,1).normalize())
@@ -49,8 +57,8 @@ export function start(el,b,s,ui){
  let held=false,drag=false,down,loose,destination,source,travel,exploded=false,lastPaint=-Infinity,disposed=false
  const toWorld=p=>rigRoot.localToWorld(V(...p))
  function home(close=false){
- controls.target.set(close?.75:0,close?.05:-.2,close?0:.35)
- camera.position.set(close?-1.45:0,close?1:4.25,close?7.7:12.45)
+ controls.target.set(close?.75:0,close?.05:-.2,close?0:.19)
+ camera.position.set(close?-2.4:0,close?.37:3.08,close?8.89:11.99)
  controls.update()
  }
  function resize(){
@@ -75,6 +83,7 @@ export function start(el,b,s,ui){
  g.rotation.set(0,0,0);g.position.set(0,0,0)
  if(exploded)g.position.set(...[[0,-.5,2],[-.5,1,1],[0,0,0],[1,0,1],[1,-.2,2],[0,0,1],[-1,1,3],[0,0,-1]][i])
  }
+ bundle.visible=n>=6&&!exploded
  for(const wire of wires)wire.visible=n>=12&&!exploded
  room.pad.visible=n<7
  room.driver.position.copy(driverHome)
@@ -94,7 +103,7 @@ export function start(el,b,s,ui){
  if(slot!==undefined){
  loose=groups[slot];loose.visible=true;scene.add(loose)
  loose.rotation.set([1,2,3,4].includes(slot)?-Math.PI/2:0,.17,0,'YXZ')
- source=V(-3.15,-2.45+heights[slot],1.75)
+ source=V(-3.19,-2.45+heights[slot],1.57)
  loose.position.copy(source).sub(V(...centers[slot]).applyQuaternion(loose.quaternion))
  destination=toWorld(centers[slot])
  ghost.position.set(...centers[slot])
@@ -241,13 +250,13 @@ export function start(el,b,s,ui){
  const mx=marker.offsetWidth/2+10
  marker.style.left=T.MathUtils.clamp(pos.x,mx,canvas.clientWidth-mx)+'px'
  marker.style.top=T.MathUtils.clamp(pos.y,canvas.clientHeight<600?120:140,canvas.clientHeight-95)+'px'
- renderer.render(scene,camera)
+ pass.render()
  }
  renderer.setAnimationLoop(frame)
  return {act,home,explode(){exploded=!exploded;home();arrange()},reset(n){b.job=n;exploded=false;home();arrange()},dispose(){
  disposed=true;renderer.setAnimationLoop(null);observer.disconnect();controls.dispose()
  window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',flush)
  scene.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})
- renderer.dispose();canvas.remove()
+ pass.dispose();lightMap.dispose();renderer.dispose();canvas.remove()
  }}
 }
