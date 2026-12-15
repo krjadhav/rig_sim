@@ -1,15 +1,10 @@
+import pcbUrl from './textures/pcb.webp'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {block,texture,glow,panel} from './garage'
+import {block,texture,glow,panel,surface} from './garage'
 
 const black=0x141519, graphite=0x303235, alloy=0x97999c
 const tau=Math.PI*2
-export function imageMap(url){
- const map=new T.TextureLoader().load(url)
- map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
- return map
-}
-
 // Batch rigid detail within each selectable part. Keep rotors, plugs and labels independent.
 export function batch(group,excluded=[]){
  const sets=new Map()
@@ -123,7 +118,7 @@ export function fan(parent,x,y,z,r,lit,fans,lights){
 }
 
 export function board(p,variant){
- const pcb=new T.MeshStandardMaterial({map:imageMap('/pcb.jpg'),roughness:.47,metalness:.19})
+ const pcb=new T.MeshStandardMaterial({map:surface(pcbUrl),roughness:.47,metalness:.19})
  block(p,pcb,-.59,.39,-.88,3,3.32,.09)
  for(const x of [-1.99,-.41,.82])for(const y of [-1.18,.14,1.93])screw(p,x,y,-.83,.038)
  for(let i=0;i<14;i++){

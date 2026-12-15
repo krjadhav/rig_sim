@@ -1,3 +1,5 @@
+import wallUrl from './textures/wall.webp'
+import woodUrl from './textures/wood.webp'
 import {accessories} from './workbench'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -29,12 +31,25 @@ export function glow(parent,color,x,y,z,size,alpha){
  const s=new T.Sprite(new T.SpriteMaterial({map:t,color,opacity:alpha,depthWrite:false,blending:T.AdditiveBlending}))
  parent.add(s);s.position.set(x,y,z);s.scale.setScalar(size);return s
 }
-export function garage(scene,b,results){
- const loader=new T.TextureLoader()
- function load(url){
- const map=loader.load(url);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
+export function surface(url){
+ const loader=new T.ImageLoader()
+ const map=new T.Texture()
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+ let retired=false
+ map.addEventListener('dispose',()=>{retired=true})
+ function load(retry=0){
+ if(retired)return
+ loader.load(url+(retry?'?retry='+retry:''),image=>{
+ if(!retired){map.image=image;map.needsUpdate=true}
+ },undefined,()=>{
+ if(retry<2)setTimeout(()=>load(retry+1),1000*(retry+1))
+ })
  }
- const wall=load('/wall.jpg'),wood=load('/wood.jpg')
+ load()
+ return map
+}
+export function garage(scene,b,results){
+ const wall=surface(wallUrl),wood=surface(woodUrl)
  scene.background=new T.Color(0x10151e)
  scene.fog=new T.FogExp2(0x121b26,.018)
  const backdrop=new T.MeshBasicMaterial({map:wall,color:0xe2dfda})
