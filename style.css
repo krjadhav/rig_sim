@@ -119,3 +119,9 @@ u{font-size:11px;color:var(--green);text-decoration:none}
 @media(max-width:740px){#client{top:auto;right:10px;bottom:98px}#client button{font-size:11px;padding:8px}}
 @media(max-width:420px){nav button,nav button.solo{padding:7px}nav svg{width:16px}header{gap:2px}}
 @media(max-width:360px){nav{gap:1px}nav button,nav button.solo{padding:5px}}
+#preview{position:relative;border:1px solid var(--line);height:clamp(190px,32vh,330px);margin-top:14px;border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at center,#424956,#11151b)}
+#preview canvas{touch-action:none;cursor:grab}
+#preview button{position:absolute;bottom:8px;font-size:11px;padding:5px 9px;border-radius:4px;background:#090d14df;border:1px solid var(--line)}
+#preview .bounds{left:8px}
+#preview .recenter{right:8px}
+#preview+p{font-size:11px;text-align:center;margin:5px 0 12px}

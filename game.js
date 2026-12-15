@@ -1,3 +1,4 @@
+import {inspect} from './inspect'
 import {layout} from './dimensions'
 import {screw} from './hardware'
 import {contactPass} from './lighting'
@@ -315,7 +316,7 @@ export function start(el,b,s,ui){
  controls.update()
  renderer.shadowMap.needsUpdate=true
  }
- return {act,home,view,explode(){exploded=!exploded;home();arrange()},reset(n){b.job=n;exploded=false;home();arrange()},dispose(){
+ return {act,home,view,inspect:(host,i)=>inspect(host,b,i,groups[i]),explode(){exploded=!exploded;home();arrange()},reset(n){b.job=n;exploded=false;home();arrange()},dispose(){
  disposed=true;renderer.setAnimationLoop(null);observer.disconnect();controls.dispose()
  window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',flush)
  scene.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})

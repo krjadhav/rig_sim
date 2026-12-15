@@ -45,7 +45,7 @@ export function rig(scene,b){
  board(bodies[2],b.pick[2])
  const bundle=new T.Group();bodies[2].add(bundle);loom(bundle);batch(bundle)
  // Size the PCB substrate independently of IO, cable and socket protrusions.
- fit(bodies[2],centers[2],[...sizes[2].slice(0,2),.10],new T.Box3(new T.Vector3(-2.09,-1.27,-.93),new T.Vector3(.91,2.05,-.83)))
+ fit(bodies[2],centers[2],[...sizes[2].slice(0,2),.10],new T.Box3(new T.Vector3(-2.09,-1.27,-.893),new T.Vector3(.91,2.05,-.793)))
  const cpu=bodies[1]
  block(cpu,0x22473c,0,0,-.014,.4,.4,.017)
  block(cpu,0xb5b5b0,0,0,.008,.339,.343,.028,.009)

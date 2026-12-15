@@ -60,7 +60,9 @@ function render(){
  catch(e){console.error(e);$('#objective').innerHTML='<h1>3D unavailable</h1><p>Enable WebGL 2 and reload to play.</p>'}
 }
 
+let stopPreview
 function show(title,body){
+ stopPreview?.();stopPreview=null
  modal.innerHTML=`<h2>${title}${btn('close','Close','x','solo')}</h2>${body}`
  if(!modal.open)modal.showModal()
  modal.scrollTop=0;refresh()
@@ -70,13 +72,16 @@ const shop=url=>link(url,new URL(url).hostname.replace('www.',''))
 const note='<p>Indian listing snapshots · Dec 2026. Check stock, variant, GST, shipping and PIN code at checkout. Edit prices to match your quote. Peripherals and OS excluded.</p>'
 function part(i){
  const j=b.pick[i],r=bill(b).rows[i],spec=layout(b).spec[i]
- show(slots[i],`<div class="item">${img(i)}<div><h4>${r.name}</h4><p>${r.spec}</p>${shop(r.url)}</div></div>
+ show(slots[i],`<div class="item"><div><h4>${r.name}</h4><p>${r.spec}</p>${shop(r.url)}</div></div>
+ <div id="preview"><button class="bounds">Hide outline</button><button class="recenter">Reset</button></div>
+ <p>Drag to rotate · Scroll or pinch to zoom</p>
  <article><small>Physical envelope · mm</small>${spec.size.join(' × ')}<p>${spec.note}</p>${link(spec.url,'Manufacturer')}<p>Scaled body. Connector positions, decorative details and cable routing are approximations.</p></article>
  ${i===0?'<p>Starting card · 266.7 mm · 1 × 16-pin · 10,496 CUDA cores · 896 GB/s · up to two 8K displays. '+link('https://www.pny.com/File%20Library/Company/Support/Product%20Brochures/NVIDIA%20RTX/English/NVIDIA-RTX-PRO-4500-Blackwell.pdf','PNY specs')+'</p>':''}
  <div class="line">Your price (₹)<input aria-label="Price" type="number" min="0" max="99999999" id="price" value="${r.price}"></div>
  <label class="line"><input type="checkbox" id="own" ${b.owned[i]?'checked':''}> Already owned</label>
  ${btn('apply'+i,'Save details','check','primary')}
  ${parts[i].map(([n,s,p,url],k)=>j===k?'':`<hr><small>Swap component</small><h4>${n} · ${money(b.quotes[i+'-'+k]??p)}</h4><p>${s}</p>${shop(url)}${btn('swap'+i,'Install component','wrench','secondary')}`).join('')}${note}`)
+ if(viewer?.inspect)stopPreview=viewer.inspect($('#preview'),i)
 }
 function pricing(){
  const {rows,total,due}=bill(b)
@@ -177,7 +182,7 @@ modal.oninput=e=>{
  if(key==='load')return lab()
  e.target.nextElementSibling.value=state[key];$('#results').innerHTML=metrics();save()
 }
-modal.onclose=()=>{if(!modal.open&&modal.dataset.lab){delete modal.dataset.lab;render()}}
+modal.onclose=()=>{if(!modal.open){stopPreview?.();stopPreview=null}if(!modal.open&&modal.dataset.lab){delete modal.dataset.lab;render()}}
 modal.oncancel=()=>refresh()
 document.onkeydown=e=>{if(e.key==='Enter'&&$('#name')===document.activeElement)click('title')}
 function launch(){

@@ -119,7 +119,7 @@ export function fan(parent,x,y,z,r,lit,fans,lights){
 
 export function board(p,variant){
  const pcb=new T.MeshStandardMaterial({map:surface(pcbUrl),roughness:.47,metalness:.19})
- block(p,pcb,-.59,.39,-.88,3,3.32,.09)
+ block(p,pcb,-.59,.39,-.843,3,3.32,.016)
  for(const x of [-1.99,-.41,.82])for(const y of [-1.18,.14,1.93])screw(p,x,y,-.83,.038)
  for(let i=0;i<14;i++){
  const x=-1.53+i*.131
