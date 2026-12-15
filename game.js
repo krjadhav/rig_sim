@@ -1,3 +1,4 @@
+import {screw} from './hardware'
 import {contactPass} from './lighting'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import * as T from 'three'
@@ -15,7 +16,7 @@ export function start(el,b,s,ui){
  const renderer=new T.WebGLRenderer({antialias:true})
  const pass=contactPass(renderer,scene,camera)
  const canvas=renderer.domElement
- renderer.setPixelRatio(Math.min(1.65,devicePixelRatio))
+
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.shadowMap.autoUpdate=false
  el.append(canvas)
@@ -57,23 +58,24 @@ export function start(el,b,s,ui){
  let held=false,drag=false,down,loose,destination,source,travel,exploded=false,lastPaint=-Infinity,disposed=false
  const toWorld=p=>rigRoot.localToWorld(V(...p))
  function home(close=false){
- controls.target.set(close?.75:0,close?.05:-.2,close?0:.29)
+ controls.target.set(close?.75:innerWidth<650?-.25:0,close?.05:-.2,close?0:.29)
  camera.position.set(close?-2.4:0,close?.37:3.57,close?8.89:12.35)
  controls.update()
  }
  function resize(){
  const w=el.clientWidth,h=el.clientHeight
+ renderer.setPixelRatio(Math.min(1.65,devicePixelRatio,Math.sqrt(3500000/(w*h))))
  camera.aspect=w/h
- camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.max(.316,.455/camera.aspect)))
- camera.updateProjectionMatrix();renderer.setSize(w,h)
+ camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.max(.316,.421/camera.aspect)))
+ camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.shadowMap.needsUpdate=true
  }
  home()
  const observer=new ResizeObserver(resize);observer.observe(el);resize()
  const ghost=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0x5ef7eb,opacity:.28,transparent:true,depthWrite:false}))
  rigRoot.add(ghost)
  const dots=[-.37,-.7].map(y=>{
- const m=new T.Mesh(new T.CylinderGeometry(.08,.08,.05,16),new T.MeshStandardMaterial({color:0xcad0de}))
- m.position.set(-2.16,y,1.14);m.rotation.x=Math.PI/2;rigRoot.add(m);return m
+ const m=new T.Group();screw(m,0,0,0,.053)
+ m.position.set(-2.16,y,1.14);rigRoot.add(m);return m
  })
  function arrange(){
  const n=stage(),slot=order[n]
@@ -109,7 +111,7 @@ export function start(el,b,s,ui){
  ghost.position.set(...centers[slot])
  ghost.scale.set(...[[3.22,.53,1.55],[.7,.7,.18],[3,3.3,.2],[.45,1.48,.68],[1.14,.3,.15],[2,.86,2],[1.4,1.28,1.3]][slot])
  }else{
- source=[driverHome,toWorld([-2.16,-.37,1.14]),toWorld([-2.16,-.7,1.14]),V(6,-2.15,1.3),toWorld([.65,-.52,.81]),toWorld([1.94,2.38,.82]),room.stand.position][n-7]
+ source=[driverHome,toWorld([-2.16,-.37,1.14]),toWorld([-2.16,-.7,1.14]),V(6,-2.15,1.3),toWorld([.65,-.52,.81]),toWorld([1.94,2.38,.82]),room.stand.localToWorld(V(0,-1.98,.41))][n-7]
  }
  renderer.shadowMap.needsUpdate=true
  ui.hud(n,held,exploded)
@@ -121,7 +123,7 @@ export function start(el,b,s,ui){
  }
  function hold(){
  if(exploded){exploded=false;arrange()}
- held=true;ghost.visible=true
+ held=true;ghost.visible=true;renderer.shadowMap.needsUpdate=true
  loose.rotation.copy(rigRoot.rotation)
  move(destination.clone().add(V(-1.8,.48,2.25)))
  ui.hud(stage(),true,false);ui.sound('lift')
@@ -257,6 +259,6 @@ export function start(el,b,s,ui){
  disposed=true;renderer.setAnimationLoop(null);observer.disconnect();controls.dispose()
  window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',flush)
  scene.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})
- pass.dispose();lightMap.dispose();renderer.dispose();canvas.remove()
+ pass.dispose();lightMap.dispose();sun.shadow.dispose();renderer.dispose();canvas.remove()
  }}
 }

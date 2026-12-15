@@ -40,6 +40,25 @@ export function garage(scene,b,results){
  const backdrop=new T.MeshBasicMaterial({map:wall,color:0xe2dfda})
  block(scene,backdrop,1.9,-2.46,-7,26,13,.1).castShadow=false
  for(const side of [-1,1])block(scene,backdrop,side*12.77,-1.74,8,30,15,.1).rotation.y=side*Math.PI/2
+ // Continue the rear wall into a steel roof for portrait and low-angle views.
+ const overhead=new T.Group();scene.add(overhead)
+ block(overhead,0x59544f,0,8.21,-7.32,32,8.61,.45)
+ block(overhead,0x3a3a3c,0,10.1,3,32,.2,26)
+ for(const y of [4.052,7.2,9.6]){
+ block(overhead,0x1e1f20,0,y,-6.96,32,.29,.43)
+ block(overhead,0x4d4a45,0,y-.131,-6.91,32,.072,.64)
+ }
+ for(let i=-3;i<=3;i++){
+ block(overhead,0x262625,4.57*i,7.18,-6.99,.205,6.23,.26)
+ block(overhead,0x212223,4.57*i,9.778,3,.23,.386,22)
+ }
+ for(const x of [-5.59,0,5.59]){
+ block(overhead,0x292828,x,5.37,-6.59,4.633,.32,.53,.035)
+ block(overhead,new T.MeshBasicMaterial({color:0xffe7cb}),x,5.272,-6.31,4.387,.084,.148)
+ const bloom=glow(overhead,0xffcb89,x,5.238,-6.17,1.29,.22)
+ bloom.scale.x=7
+ }
+ overhead.traverse(m=>{m.castShadow=false})
  const graphite=0x252930,orange=0xf46113,metal=0x86898d
  block(scene,graphite,0,-10,3,40,.25,30)
  const desk=block(scene,new T.MeshStandardMaterial({map:wood,bumpMap:wood,bumpScale:.012,roughness:.54,metalness:.015}),0,-2.68,-.35,24,.38,9.8,.08)

@@ -45,15 +45,27 @@ export function rig(scene,b){
  const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(surface),transparent:true})
  const m=new T.Mesh(new T.PlaneGeometry(w,w*.1875),mat);groups[i].add(m);m.position.set(x,y,z)
  }
- label(0,'RTX PRO 4500',-.29,-.53,.75,1.65)
+ label(0,'RTX PRO 4500',-.341,-.53,.75,1.53)
  label(4,'990 PRO',-.736,.025,-.609,.622)
  label(1,'RYZEN',-.774,1,-.572,.485)
- const wires=[];for(let j=0;j<7;j++){
- const x=.5+j*.051
- const curve=new T.CatmullRomCurve3([new T.Vector3(x,-.48,.74),new T.Vector3(x,-.65,.99),new T.Vector3(x,-1.16,.91),new T.Vector3(x,-1.5,-.64)])
- wires.push(mesh(0,new T.TubeGeometry(curve,20,.024,6,false),dark,0,0,0))
- }
+ // The socket remains on the board when the power lead is removed.
  const gpu=groups[0]
+ block(gpu,0x111113,.705,-.53,.746,.487,.25,.048,.018)
+ for(let j=0;j<6;j++)for(const y of [-.584,-.496]){
+ block(gpu,0x494846,.52+j*.073,y,.781,.066,.071,.042)
+ block(gpu,0x0a0908,.52+j*.073,y,.804,.048,.05,.011)
+ }
+ for(let j=0;j<4;j++)box(0,gold,.609+j*.054,-.428,.779,.02,.013,.035)
+ const plug=new T.Group();gpu.add(plug)
+ block(plug,0x242429,.705,-.519,.876,.461,.208,.181,.018)
+ block(plug,0x39393d,.705,-.519,.953,.489,.238,.065,.014)
+ block(plug,black,.705,-.395,.866,.19,.029,.206)
+ for(let j=0;j<8;j++)block(plug,0x444446,.518+j*.053,-.518,.986,.022,.17,.027)
+ const wires=[plug];for(let j=0;j<8;j++){
+ const x=.526+j*.051
+ const curve=new T.CatmullRomCurve3([new T.Vector3(x,-.513,.965),new T.Vector3(x,-.558,1.087),new T.Vector3(x,-.97,1.148),new T.Vector3(x+.025,-1.269,.837),new T.Vector3(x+.24,-1.308,-.49),new T.Vector3(x+.544,-1.17,-.791)])
+ wires.push(mesh(0,new T.TubeGeometry(curve,36,.024,8,false),j%3?dark:0x424343,0,0,0))
+ }
  block(gpu,0x292a2b,-.53,-.25,-.03,3.25,.12,1.5,.05)
  for(const z of [-.72,.66])block(gpu,gold,-.53,-.181,z,3.08,.022,.022)
  block(gpu,gold,-1,-.58,-.86,1.69,.08,.2)
@@ -67,8 +79,11 @@ export function rig(scene,b){
  mesh(0,new T.CylinderGeometry(.26,.26,.064,32),dark,.35,-.15,-.03)
  mesh(0,new T.TorusGeometry(.57,.018,8,64),gold,.35,-.14,-.03).rotation.x=Math.PI/2
  const top=texture(640,256,c=>{
- c.fillStyle='#f5e6cd';c.font='bold 67px Arial';c.fillText('RTX PRO 4500',30,103)
- c.fillStyle='#b89b5f';c.font='40px monospace';c.fillText('P N Y   /   32 GB',30,175)
+ c.fillStyle='#e5d5b8';c.font='bold 57px Arial';c.fillText('RTX PRO 4500',30,103)
+ c.fillStyle='#666564'
+ for(let j=0;j<31;j++)c.fillRect(456+j*4,149,j%4===0?4:1,36)
+ for(let j=0;j<7;j++)c.fillRect(29,202+4*j,409-12*j,1)
+ c.fillStyle='#b89b5f';c.font='34px monospace';c.fillText('P N Y   /   32 GB',30,175)
  })
  panel(gpu,top,-1.16,-.18,0,1.72,.69).rotation.x=-Math.PI/2
  for(const x of [-1.99,.982])for(const z of [-.627,.547]){
