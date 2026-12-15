@@ -34,7 +34,7 @@ export function start(el,b,s,ui){
  const {centers,sizes}=layout(b)
  const heights=sizes.map(([x,y,z],i)=>[1,2,3,4].includes(i)?z/2:y/2)
  heights[2]=.04;heights[0]=.633
- const {groups,lights,fans,wires,bundle,port,rotor}=rig(rigRoot,b)
+ const {groups,lights,fans,wires,bundle,port,rotor,modules}=rig(rigRoot,b)
  const room=garage(scene,b,s)
  const hemi=new T.HemisphereLight(0xfff4e6,0xb6a492,.87)
  scene.add(hemi)
@@ -57,6 +57,7 @@ export function start(el,b,s,ui){
  const tip=V(1.4,0,0).applyQuaternion(angle)
  const marker=el.parentElement.querySelector('#marker')
  const pressed=new Set()
+ const rush=ui.rush
  const stage=()=>b.job??6
  let held=false,drag=false,down,loose,destination,source,travel,exploded=false,lastPaint=-Infinity,disposed=false
  const toWorld=p=>rigRoot.localToWorld(V(...p))
@@ -117,7 +118,7 @@ export function start(el,b,s,ui){
  source=[driverHome,toWorld([-2.16,-.185,1.14]),toWorld([-2.16,-.416,1.14]),V(6,-2.15,1.3),toWorld(port),toWorld([1.94,2.38,.82]),room.stand.localToWorld(V(0,-1.98,.41))][n-7]
  }
  renderer.shadowMap.needsUpdate=true
- ui.hud(n,held,exploded)
+ if(!rush)ui.hud(n,held,exploded)
  }
  arrange()
  function project(v){
@@ -140,7 +141,7 @@ export function start(el,b,s,ui){
  arrange()
  }
  function act(){
- if(travel||disposed)return
+ if(travel||disposed||rush)return
  if(exploded){exploded=false;arrange();return}
  if(stage()===13)return ui.open('lab')
  if(!loose){
@@ -189,6 +190,7 @@ export function start(el,b,s,ui){
  return
  }
  if(moved)return
+ if(rush){ui.select(obj?.userData.slot);return}
  const a=obj?.userData.action
  if(held&&near(e,destination,100))return act()
  if(held)return
@@ -199,7 +201,7 @@ export function start(el,b,s,ui){
  }
  canvas.onpointercancel=()=>{down=null;arrange()}
  function key(e){
- if(document.querySelector('dialog').open)return
+ if(rush||document.querySelector('dialog').open)return
  if(e.type==='keyup')return pressed.delete(e.code)
  if(e.repeat)return
  if(e.code==='KeyE')act()
@@ -247,9 +249,46 @@ export function start(el,b,s,ui){
  }
  if(k===1)advance()
  }
+ if(rush){
+ const broken=rush.phase==='diagnose'||rush.phase==='fix'
+ const unplugged=broken&&rush.fault===0
+ const ram=broken&&rush.fault===3
+ const service=rush.phase==='fix'&&rush.fault!==6
+ const speed=service?0:broken&&rush.fault===6?rush.fan/75:1
+ for(const fan of fans)fan.rotation.z+=dt*4*speed
+ if(!service&&!unplugged)rotor.rotation.y+=dt*7
+ power.intensity=service?0:broken?3:7
+ power.color.setHex(broken?0xff4a1e:0x41ffce)
+ modules.forEach((m,i)=>{
+ m.visible=!ram||rush.phase==='diagnose'||rush.slots.includes(i?'B2':'A2')
+ m.position.z=centers[3][2]+(ram&&i?.129:0)
+ })
+ const plug=wires[0]
+ plug.position.set(...port)
+ if(unplugged){
+ plug.position.add(V(.94,-.455,.27))
+ if(rush.pointer){
+ const end=V(rush.pointer.x/canvas.clientWidth*2-1,1-rush.pointer.y/canvas.clientHeight*2,.5).unproject(camera)
+ const point=camera.position.clone().addScaledVector(end.sub(camera.position).normalize(),camera.position.distanceTo(toWorld(port))*.94)
+ plug.position.copy(rigRoot.worldToLocal(point))
+ }
+ }
+ plug.userData.flex()
+ const tag=rush.phase+':'+rush.fault+':'+rush.stage+':'+rush.fan
+ if(tag!==rush.tag){
+ rush.tag=tag
+ room.monitor(!broken||rush.fault===6,service?'SERVICE  /  AC OFF':ram?'POST  /  16 GB':unplugged?'NO SIGNAL   /   DP 1':broken?'FAN TEST':'',rush.readout||s)
+ if(!rush.readout)renderer.shadowMap.needsUpdate=true
+ }
+ const anchors={gpu:port,feed:plug.position.toArray(),eps:[-1.63,1.937,-.416],atx:[.245,1.2,-.474]}
+ ;['A1','A2','B1','B2'].forEach((key,i)=>anchors[key]=[-.287+i*.114,1.064,-.691])
+ ui.anchors(Object.fromEntries(Object.entries(anchors).map(([k,v])=>[k,project(toWorld(v))])))
+ pass.render();return
+ }
  if(stage()===13){rotor.rotation.y=t*.008;for(const fan of fans)fan.rotation.z=t*.004}
  for(const l of lights)l.material.opacity=.21+.05*Math.sin(t*.002)
  ghost.material.opacity=.28+.12*Math.sin(t*.006)
+ wires[0].userData.flex()
  marker.hidden=!!travel||exploded
  const pos=project(held?destination:source)
  const mx=marker.offsetWidth/2+10
@@ -258,7 +297,25 @@ export function start(el,b,s,ui){
  pass.render()
  }
  renderer.setAnimationLoop(frame)
- return {act,home,explode(){exploded=!exploded;home();arrange()},reset(n){b.job=n;exploded=false;home();arrange()},dispose(){
+ function view(mode){
+ const narrow=canvas.clientWidth/canvas.clientHeight<1
+ controls.enabled=mode==='diagnose'
+ if(mode==='diagnose')home()
+ else if(mode==='ram'){
+ controls.target.copy(toWorld([.024,1,-.55]))
+ camera.position.copy(toWorld([.18,1.15,narrow?1.8:2.18]))
+ }else if(mode==='intro'){
+ controls.target.set(narrow?.47:-.43,.04,0)
+ camera.position.set(.78,2.14,narrow?10.6:10.45)
+ }else{
+ controls.target.copy(toWorld([-.596,.451,-.1]))
+ camera.position.copy(toWorld([-.396,.814,narrow?5.9:6.65]))
+ }
+ controls.minDistance=mode==='ram'?1.6:4
+ controls.update()
+ renderer.shadowMap.needsUpdate=true
+ }
+ return {act,home,view,explode(){exploded=!exploded;home();arrange()},reset(n){b.job=n;exploded=false;home();arrange()},dispose(){
  disposed=true;renderer.setAnimationLoop(null);observer.disconnect();controls.dispose()
  window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',flush)
  scene.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})

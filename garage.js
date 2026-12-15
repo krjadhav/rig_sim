@@ -124,25 +124,25 @@ export function garage(scene,b,results){
  block(stand,graphite,0,-2.128,0,2.41,.13,1.377,.05)
  block(stand,0x111419,0,0,0,4.966,2.916,.2,.085)
  const screen=panel(stand,texture(768,432,()=>{}),0,.035,.106,4.79,2.685)
- function monitor(on){
+ function monitor(on,status,values=results){
  const c=screen.material.map.image.getContext('2d')
  if(!on){
  const g=c.createLinearGradient(0,0,432,432)
  g.addColorStop(0,'#373a3d');g.addColorStop(.45,'#191a1c');g.addColorStop(1,'#101013')
  c.fillStyle=g;c.fillRect(0,0,768,432)
  c.fillStyle='#adaba7';c.font='17px monospace';c.textAlign='center'
- c.fillText('NO SIGNAL   /   DP 1',384,365);c.textAlign='left'
+ c.fillText(status||'NO SIGNAL   /   DP 1',384,365);c.textAlign='left'
  screen.material.map.needsUpdate=true
  return
  }
  c.fillStyle='#09141e';c.fillRect(0,0,768,432)
  c.fillStyle='#ff8033';c.font='bold 22px monospace';c.fillText('///   RIGSIM     /     DIAGNOSTICS',36,49)
- c.fillStyle=on?'#69ffcc':'#bfcede';c.font='bold 43px Arial';c.fillText(on?'SYSTEM ONLINE':'STANDBY',36,119)
- c.fillStyle='#849bae';c.font='20px monospace';c.fillText(on?'SIMULATED LOAD    /    '+results.watts+' W':'WAITING FOR BOOT',36,164)
+ c.fillStyle=on?'#69ffcc':'#bfcede';c.font='bold 43px Arial';c.fillText(status||'SYSTEM ONLINE',36,119)
+ c.fillStyle='#849bae';c.font='20px monospace';c.fillText(on?'SIMULATED LOAD    /    '+values.watts+' W':'WAITING FOR BOOT',36,164)
  for(let j=0;j<3;j++){
  c.fillStyle='#1a2b3c';c.fillRect(36+j*236,198,220,186)
  c.font='bold 21px monospace';c.fillStyle='#b5cbdd';c.fillText(['CPU','GPU','NOISE'][j],53+j*236,237)
- c.font='bold 30px monospace';c.fillStyle=['#56dafe','#bc90ff','#ffa856'][j];c.fillText(on?[results.core+'°C',results.gpu+'°C',results.db+' dBA'][j]:'--',53+j*236,289)
+ c.font='bold 30px monospace';c.fillStyle=['#56dafe','#bc90ff','#ffa856'][j];c.fillText(on?[values.core+'°C',values.gpu+'°C',values.db+' dBA'][j]:'--',53+j*236,289)
  for(let k=0;k<29;k++)c.fillRect(51+j*236+k*6.6,357,4,on?-8-(1+Math.sin(k*j+k*.34))*18:-3)
  }
  screen.material.map.needsUpdate=true

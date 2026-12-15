@@ -1,3 +1,4 @@
+import {arcade} from './arcade'
 import {layout} from './dimensions'
 import {jobs,evaluate} from './jobs'
 import '@fontsource-variable/inter'
@@ -48,7 +49,7 @@ function render(){
  app.innerHTML=`<div id="world"></div>
  <div class="shade"></div>
  <header><strong><em>///</em> RIG<span>SIM</span></strong><div class="bay">GARAGE <span>01</span></div>
- <nav>${btn('jobs','Jobs','briefcase')}${btn('bill','Parts','cpu')}${btn('builds','Builds','layers')}${btn('lab','Simulation','activity')}${btn('sound','Toggle sound',state.sound?'volume-2':'volume-x','solo')}${btn('settings','Settings','settings','solo')}</nav></header>
+ <nav>${btn('arcade','Play','play','selected')}${btn('jobs','Jobs','briefcase')}${btn('bill','Parts','cpu')}${btn('builds','Builds','layers')}${btn('lab','Simulation','activity')}${btn('sound','Toggle sound',state.sound?'volume-2':'volume-x','solo')}${btn('settings','Settings','settings','solo')}</nav></header>
  <section id="objective"></section><div id="client"></div>
  <button id="marker" data-a="act" hidden></button><div id="toast" role="status"></div>
  <footer><div class="caption"><small>ACTIVE BUILD</small><button data-a="rename">${safe(b.name)} ${icon('pencil')}</button><button data-a="bill">${money(bill(b).total)} <span> / 8 parts</span></button></div>
@@ -118,6 +119,7 @@ function builds(){
 function update(){modal.close();render()}
 function click(a){
  const i=Number(a.match(/\d+$/)?.[0])
+ if(a==='arcade')return launch()
  if(a==='jobs')return b.contract==null||modal.open?board():targets()
  if(a==='targets')return targets()
  if(a.startsWith('contract')){
@@ -178,4 +180,10 @@ modal.oninput=e=>{
 modal.onclose=()=>{if(!modal.open&&modal.dataset.lab){delete modal.dataset.lab;render()}}
 modal.oncancel=()=>refresh()
 document.onkeydown=e=>{if(e.key==='Enter'&&$('#name')===document.activeElement)click('title')}
-render()
+function launch(){
+ viewer?.dispose()
+ try{viewer=arcade(app,render,sound)}
+ catch(error){console.error(error);viewer=null;render()}
+}
+if(location.hash==='#bench')render()
+else launch()

@@ -1,0 +1,83 @@
+#rush{position:fixed;inset:0;pointer-events:none;--accent:#ff762e;user-select:none}
+#rush button,#rush input{pointer-events:auto}
+#rush .rushLogo{font:italic 700 32px 'Barlow Condensed';letter-spacing:1px}
+#rush .rushLogo span,#rush .poster span,#rush small{color:var(--accent)}
+#rush small{letter-spacing:2px;font-weight:750;font-size:12px}
+#rush.intro{background:linear-gradient(90deg,#070a10fa 0%,#090c13e8 21%,#090c1300 52%)}
+#rush .poster{position:absolute;top:50%;left:6%;transform:translateY(-50%);width:min(330px,32vw)}
+#rush .poster .rushLogo{margin-bottom:6vh}
+#rush h1{font:italic 700 clamp(68px,13.5vh,156px)/.83 'Barlow Condensed';text-shadow:0 8px 25px #0004;letter-spacing:-2px;margin:18px 0}
+#rush p{font-size:15px;line-height:1.55;color:#e0e4e9;margin:22px 0}
+#rush button{font-size:14px;font-weight:630;background:#11151dda;padding:14px 18px;border:1px solid #ffffff35;border-radius:7px;backdrop-filter:blur(14px)}
+#rush .poster button,#rush .result button{width:100%;margin:9px auto}
+#rush .go{font-size:18px;background:var(--accent);color:#141008;border-color:#ff9357}
+#rush .poster small:last-child{display:block;color:#c2c8ce;font-size:10px;margin-top:3vh}
+#rush button:hover{border-color:var(--accent);background:#2b1f19;color:#ffac71}
+#rush .result{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94%,414px);background:#0c1018f5;border:1px solid #ffffff35;padding:34px;text-align:center;box-shadow:0 0 0 100vw #0006;border-radius:16px;pointer-events:auto}
+#rush .result h1{font-size:49px;letter-spacing:0;line-height:1}
+#rush .bar{display:flex;gap:22px;position:absolute;top:22px;left:3%;right:3%;align-items:center;text-shadow:0 2px 10px #000}
+#rush #score{margin-left:auto;font-size:15px}
+#rush #clock{font:600 35px 'Barlow Condensed';font-variant-numeric:tabular-nums;color:#ffba82}
+#rush #clock.low{color:#ff5848}
+#rush .brief{position:absolute;top:14%;left:3%;width:min(295px,26%);padding:16px;border-left:3px solid var(--accent);background:linear-gradient(90deg,#0a0d14fa,#090d16cd);border-radius:0 10px 10px 0}
+#rush .brief h1{font-size:36px;letter-spacing:0;line-height:1;margin:10px 0}
+#rush .brief p{font-size:14px;margin:0}
+#rush .task,#rush #feedback:not(:empty){position:absolute;bottom:4%;left:50%;transform:translateX(-50%);background:#0a1019f2;padding:15px 21px;border:1px solid #ffffff36;border-radius:12px;text-align:center;white-space:nowrap;box-shadow:0 6px 30px #0005}
+#rush .task>div,#rush .task label{display:flex;align-items:center;justify-content:space-evenly;gap:8px;margin-top:12px}
+#rush .task label{pointer-events:auto}
+#rush #speed{width:240px}
+#rush #feedback:not(:empty){bottom:26%;font-weight:650;color:#69efb9;z-index:4}
+#rush #feedback.error{color:#ff8856}
+#rush #targets .pin{position:absolute;transform:translate(-50%,-50%);padding:9px;min-width:41px;border:2px solid #ff9e58;border-radius:24px;color:white;box-shadow:0 0 0 6px #ff903329;touch-action:none;backdrop-filter:none}
+#rush .pin i{position:absolute;top:50%;left:50%;transform-origin:top;width:1px;background:#ffbc86;pointer-events:none;z-index:-1}
+#rush #targets #pin-feed{background:var(--accent);color:#111;cursor:grab}
+#rush #targets #pin-feed.picked{background:#69efb9;border-color:#69efb9}
+#rush .task button{padding:10px 15px}
+#rush .task kbd{font-size:11px}
+@media(max-width:880px){
+#rush .bar{gap:12px}
+#rush .brief{top:12%;width:240px}
+#rush .poster{width:42vw}
+#rush .poster h1{font-size:11vw}
+}
+@media(max-width:650px){
+#rush.intro{background:linear-gradient(#070a10d9,transparent 47%,#070a10f7 80%)}
+#rush .poster{inset:4% 6% 3%;width:auto;transform:none;display:flex;flex-direction:column;align-items:start}
+#rush .poster .rushLogo{margin-bottom:2vh;font-size:25px}
+#rush .poster h1{font-size:clamp(40px,12vw,69px);margin:7px 0;line-height:1}
+#rush .poster br{display:none}
+#rush .poster p{margin:auto 0 7px;font-size:13px}
+#rush .poster button{padding:11px;margin:4px 0}
+#rush .poster small:last-child{margin-top:8px}
+#rush .rushLogo{font-size:21px}
+#rush .rushLogo em{font-size:18px}
+#rush #clock{font-size:26px}
+#rush #score{font-size:12px}
+#rush .bar button{padding:9px 12px}
+#rush .brief{left:4%;top:11%;width:92%;padding:9px 13px}
+#rush .brief h1{font-size:26px;margin:4px 0}
+#rush .brief p,#rush .task{font-size:12px}
+#rush small{font-size:10px}
+#rush .task{padding:12px;white-space:normal;width:95%}
+#rush .task button{padding:11px 8px;font-size:13px}
+#rush .task kbd{display:none}
+#rush #feedback:not(:empty){font-size:12px;bottom:22%}
+#rush #speed{width:54%}
+#rush .result{padding:17px}
+}
+@media(max-height:620px) and (min-width:651px){
+#rush .poster h1{font-size:12vh;margin:7px 0}
+#rush .poster .rushLogo,#rush .poster small:last-child{display:none}
+#rush .poster p{margin:12px 0;font-size:12px}
+#rush .poster button,#rush .task button{padding:7px 10px}
+#rush .brief{top:19%;width:26%;padding:10px}
+#rush .brief h1{font-size:22px}
+#rush .brief p{font-size:12px}
+#rush .bar{top:8px}
+#rush .task{padding:8px}
+#rush .result{padding:10px 20px}
+#rush .result h1,#rush .result p{margin:7px 0}
+}
+@media(max-width:440px){nav button,nav button.solo{padding:5px}nav{gap:2px}}
+.warn{color:#ff8555}
+@media(max-width:420px){#rush #score{font-size:10px}#rush .bar{gap:6px}}

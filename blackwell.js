@@ -76,10 +76,28 @@ export function blackwell(parent,center,size){
  plug.position.set(...port)
  block(plug,0x262729,0,0,.087,.236,.121,.181,.012)
  block(plug,ink,0,.07,.094,.093,.03,.19)
+ const strands=[]
  for(let j=0;j<8;j++){
  const x=(j-3.5)*.027
- cable(plug,[[x,0,.16],[x,0,.371],[x,-.064,.481],[x,-.375,.532],[x+.092,-.82,.405],[x+.52,-1.021,-.533],[x+1.1,-1.013,-1.27]],.013,j%4?0x17181a:0x3c3d40)
+ strands.push(cable(plug,[[x,0,.16],[x,0,.371],[x,-.064,.481],[x,-.375,.532],[x+.092,-.82,.405],[x+.52,-1.021,-.533],[x+1.1,-1.013,-1.27]],.013,j%4?0x17181a:0x3c3d40))
  }
- batch(plug)
+ batch(plug,strands)
+ // Keep the end behind the tray anchored as the plug moves.
+ const rest=strands.map(m=>m.geometry.attributes.position.array.slice())
+ const last=plug.position.clone()
+ plug.userData.flex=()=>{
+ if(last.equals(plug.position))return
+ last.copy(plug.position)
+ const delta=new T.Vector3(...port).sub(last)
+ strands.forEach((m,i)=>{
+ const attr=m.geometry.attributes.position
+ for(let v=0;v<attr.count;v++){
+ const t=T.MathUtils.smoothstep(Math.floor(v/9)/36,.16,.82)
+ for(let axis=0;axis<3;axis++)attr.array[v*3+axis]=rest[i][v*3+axis]+t*delta.getComponent(axis)
+ }
+ attr.needsUpdate=true
+ m.geometry.computeBoundingSphere()
+ })
+ }
  return {wires:[plug],port,rotor}
 }
