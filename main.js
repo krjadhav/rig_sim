@@ -1,3 +1,4 @@
+import {layout} from './dimensions'
 import {jobs,evaluate} from './jobs'
 import '@fontsource-variable/inter'
 import '@fontsource/barlow-condensed/600.css'
@@ -67,9 +68,10 @@ const link=(url,label)=>`<a target="_blank" rel="noopener" href="${url}">${label
 const shop=url=>link(url,new URL(url).hostname.replace('www.',''))
 const note='<p>Indian listing snapshots · Dec 2026. Check stock, variant, GST, shipping and PIN code at checkout. Edit prices to match your quote. Peripherals and OS excluded.</p>'
 function part(i){
- const j=b.pick[i],r=bill(b).rows[i]
+ const j=b.pick[i],r=bill(b).rows[i],spec=layout(b).spec[i]
  show(slots[i],`<div class="item">${img(i)}<div><h4>${r.name}</h4><p>${r.spec}</p>${shop(r.url)}</div></div>
- ${i===0?'<p>Starting card · 267 mm · 1 × 16-pin · 10,496 CUDA cores · 896 GB/s · up to two 8K displays. '+link('https://www.pny.com/File%20Library/Company/Support/Product%20Brochures/NVIDIA%20RTX/English/NVIDIA-RTX-PRO-4500-Blackwell.pdf','PNY specs')+'</p>':''}
+ <article><small>Physical envelope · mm</small>${spec.size.join(' × ')}<p>${spec.note}</p>${link(spec.url,'Manufacturer')}<p>Scaled body. Connector positions, decorative details and cable routing are approximations.</p></article>
+ ${i===0?'<p>Starting card · 266.7 mm · 1 × 16-pin · 10,496 CUDA cores · 896 GB/s · up to two 8K displays. '+link('https://www.pny.com/File%20Library/Company/Support/Product%20Brochures/NVIDIA%20RTX/English/NVIDIA-RTX-PRO-4500-Blackwell.pdf','PNY specs')+'</p>':''}
  <div class="line">Your price (₹)<input aria-label="Price" type="number" min="0" max="99999999" id="price" value="${r.price}"></div>
  <label class="line"><input type="checkbox" id="own" ${b.owned[i]?'checked':''}> Already owned</label>
  ${btn('apply'+i,'Save details','check','primary')}
@@ -153,7 +155,7 @@ function click(a){
  case 'rename':return show('Rename build','<input maxlength="24" aria-label="Name" id="name" value="'+safe(b.name)+'">'+btn('title','Save name','check','primary'))
  case 'title':b.name=$('#name').value.trim()||b.name;return update()
  case 'settings':return show('Garage settings',`<p>Drag to orbit, scroll or pinch to zoom. Move with WASD, inspect with F and reset with R. Click the part and then its target, drag it into place or use E. Escape cancels placement. Click installed parts to edit them. Swaps reset affected progress. This is a simplified practice sequence. Use Guide for real assembly.</p>${btn('sound',state.sound?'Mute clicks':'Enable clicks','volume-2','secondary')}${btn('check','Compatibility','shield-check','secondary')+btn('lab','Workload & cooling settings','fan','secondary')}`)
- case 'check':return show('Compatibility',`<h4>AM5 · ATX · DDR5</h4><p>Both B850 boards support Ryzen 9000 and have a primary PCIe 5.0 ×16 slot and M.2 storage. Check BIOS revision and the memory QVL. Rated DDR5-6000 requires a supported profile and is not guaranteed.</p><h4>Case clearance</h4><p>${(b.pick[7]?392:400)-267} mm nominal spare GPU length · ${b.pick[6]?25:20} mm spare cooler height. Verify RAM, GPU cable and panel clearance before ordering.</p><h4>Power & cooling</h4><p>Native 16-pin supply · ${simulate(b).margin} W estimated full-load headroom. ${b.pick[1]?'AMD recommends liquid cooling for best 9950X performance. Consider Eco Mode or stronger cooling.':'Check temperatures under load after assembly.'}</p>${btn('lab','Test workload','activity','primary')}`)
+ case 'check':return show('Compatibility',`<h4>AM5 · ATX · DDR5</h4><p>Both B850 boards support Ryzen 9000 and have a primary PCIe 5.0 ×16 slot and M.2 storage. Check BIOS revision and the memory QVL. Rated DDR5-6000 requires a supported profile and is not guaranteed.</p><h4>Case clearance</h4><p>${layout(b).clearance.gpu.toFixed(1)} mm nominal spare GPU length · ${layout(b).clearance.cpu} mm spare cooler height. Verify RAM, GPU cable and panel clearance before ordering.</p><h4>Power & cooling</h4><p>Native 16-pin supply · ${simulate(b).margin} W estimated full-load headroom. ${b.pick[1]?'AMD recommends liquid cooling for best 9950X performance. Consider Eco Mode or stronger cooling.':'Check temperatures under load after assembly.'}</p>${btn('lab','Test workload','activity','primary')}`)
  case 'sound':state.sound=!state.sound;break
 
  }

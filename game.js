@@ -1,3 +1,4 @@
+import {layout} from './dimensions'
 import {screw} from './hardware'
 import {contactPass} from './lighting'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
@@ -8,8 +9,6 @@ import {rig} from './viewer'
 
 export const order=[2,1,3,4,6,5,0]
 export const actions=['Mount board','Seat processor','Fit memory','Insert SSD','Mount cooler','Install PSU','Seat graphics card','Take screwdriver','Tighten upper screw','Tighten lower screw','Take power cable','Connect 16-pin','Power on','Stress test']
-const centers=[[-.53,-.53,0],[-.77,1,-.67],[-.59,.39,-.87],[.43,1,-.4],[-.65,.03,-.68],[-1.23,-1.78,0],[-.77,1,0]]
-const heights=[.42,.12,.28,.42,.11,.53,.85]
 const V=(...args)=>new T.Vector3(...args)
 export function start(el,b,s,ui){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.1,80)
@@ -32,7 +31,10 @@ export function start(el,b,s,ui){
  controls.minDistance=4;controls.maxDistance=17
  const rigRoot=new T.Group()
  rigRoot.position.set(.86,0,0);rigRoot.rotation.y=-.454;scene.add(rigRoot)
- const {groups,lights,fans,wires,bundle}=rig(rigRoot,b)
+ const {centers,sizes}=layout(b)
+ const heights=sizes.map(([x,y,z],i)=>[1,2,3,4].includes(i)?z/2:y/2)
+ heights[2]=.04;heights[0]=.633
+ const {groups,lights,fans,wires,bundle,port,rotor}=rig(rigRoot,b)
  const room=garage(scene,b,s)
  const hemi=new T.HemisphereLight(0xfff4e6,0xb6a492,.87)
  scene.add(hemi)
@@ -48,6 +50,7 @@ export function start(el,b,s,ui){
  light(0xffb16a,27,5.6,2,-2.6,10)
  light(0xfff1d9,5,.1,2,2.3,5)
  light(0xafcbff,4,3,.3,1.5,5)
+ light(0xb6d7ff,3.4,-3.5,-.1,3.05,4.2)
  const power=light(0x41ffce,0,1,1,1.4,5)
  const driverHome=room.driver.position.clone()
  const angle=new T.Quaternion().setFromUnitVectors(V(1,0,0),V(-.32,.05,1).normalize())
@@ -73,7 +76,7 @@ export function start(el,b,s,ui){
  const observer=new ResizeObserver(resize);observer.observe(el);resize()
  const ghost=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0x5ef7eb,opacity:.28,transparent:true,depthWrite:false}))
  rigRoot.add(ghost)
- const dots=[-.37,-.7].map(y=>{
+ const dots=[-.185,-.416].map(y=>{
  const m=new T.Group();screw(m,0,0,0,.053)
  m.position.set(-2.16,y,1.14);rigRoot.add(m);return m
  })
@@ -87,31 +90,31 @@ export function start(el,b,s,ui){
  }
  bundle.visible=n>=6&&!exploded
  for(const wire of wires)wire.visible=n>=12&&!exploded
- room.pad.visible=n<7
+ room.pad.visible=n<7;room.cradle.visible=n===6
  room.driver.position.copy(driverHome)
  room.driver.rotation.set(0,.93,0)
  if(n===8||n===9){
- room.driver.position.copy(toWorld([-2.16,n===8?-.37:-.7,1.14])).add(tip).add(V(0,0,.1))
+ room.driver.position.copy(toWorld([-2.16,n===8?-.185:-.416,1.14])).add(tip).add(V(0,0,.1))
  room.driver.quaternion.copy(angle)
  }
  room.lead.position.set(0,0,0)
- for(const wire of wires)wire.position.set(0,0,0)
+ for(const wire of wires)wire.position.set(...port)
  if(n===11){
- for(const wire of wires){wire.visible=true;wire.position.z=.52}
+ for(const wire of wires){wire.visible=true;wire.position.z=port[2]+.42}
  }
  room.lead.visible=n<=10
  dots.forEach((m,i)=>m.visible=n>8+i)
  power.intensity=n===13?8:0;room.monitor(n===13)
  if(slot!==undefined){
  loose=groups[slot];loose.visible=true;scene.add(loose)
- loose.rotation.set([1,2,3,4].includes(slot)?-Math.PI/2:0,.17,0,'YXZ')
+ loose.rotation.set(slot===0?-1.35:[1,2,3,4].includes(slot)?-Math.PI/2:0,.17,0,'YXZ')
  source=V(-3.19,-2.45+heights[slot],1.69)
  loose.position.copy(source).sub(V(...centers[slot]).applyQuaternion(loose.quaternion))
  destination=toWorld(centers[slot])
  ghost.position.set(...centers[slot])
- ghost.scale.set(...[[3.22,.53,1.55],[.7,.7,.18],[3,3.3,.2],[.45,1.48,.68],[1.14,.3,.15],[2,.86,2],[1.4,1.28,1.3]][slot])
+ ghost.scale.set(...sizes[slot].map(n=>Math.max(n,.105)))
  }else{
- source=[driverHome,toWorld([-2.16,-.37,1.14]),toWorld([-2.16,-.7,1.14]),V(6,-2.15,1.3),toWorld([.65,-.52,.81]),toWorld([1.94,2.38,.82]),room.stand.localToWorld(V(0,-1.98,.41))][n-7]
+ source=[driverHome,toWorld([-2.16,-.185,1.14]),toWorld([-2.16,-.416,1.14]),V(6,-2.15,1.3),toWorld(port),toWorld([1.94,2.38,.82]),room.stand.localToWorld(V(0,-1.98,.41))][n-7]
  }
  renderer.shadowMap.needsUpdate=true
  ui.hud(n,held,exploded)
@@ -123,7 +126,7 @@ export function start(el,b,s,ui){
  }
  function hold(){
  if(exploded){exploded=false;arrange()}
- held=true;ghost.visible=true;renderer.shadowMap.needsUpdate=true
+ held=true;room.cradle.visible=false;ghost.visible=true;renderer.shadowMap.needsUpdate=true
  loose.rotation.copy(rigRoot.rotation)
  move(destination.clone().add(V(-1.8,.48,2.25)))
  ui.hud(stage(),true,false);ui.sound('lift')
@@ -226,7 +229,7 @@ export function start(el,b,s,ui){
  const ease=k*k*(3-2*k)
  switch(travel.tool){
  case 7:
- room.driver.position.lerpVectors(driverHome,toWorld([-2.16,-.37,1.14]).add(tip),ease)
+ room.driver.position.lerpVectors(driverHome,toWorld([-2.16,-.185,1.14]).add(tip),ease)
  room.driver.position.y+=Math.sin(k*Math.PI)*1.2
  room.driver.quaternion.slerpQuaternions(travel.origin,angle,ease)
  break
@@ -238,13 +241,13 @@ export function start(el,b,s,ui){
  room.lead.position.set(-3*ease,1.6*ease,.7*ease)
  break
  case 11:
- for(const wire of wires)wire.position.z=.52*(1-ease)
+ for(const wire of wires)wire.position.z=port[2]+.42*(1-ease)
  break
  default:loose.position.lerpVectors(travel.from,travel.to,1-(1-k)**3)
  }
  if(k===1)advance()
  }
- if(stage()===13)for(const fan of fans)fan.rotation.z=t*.004
+ if(stage()===13){rotor.rotation.y=t*.008;for(const fan of fans)fan.rotation.z=t*.004}
  for(const l of lights)l.material.opacity=.21+.05*Math.sin(t*.002)
  ghost.material.opacity=.28+.12*Math.sin(t*.006)
  marker.hidden=!!travel||exploded

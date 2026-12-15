@@ -15,7 +15,7 @@ export const parts=[
  [['DeepCool AK620 Zero Dark','AM5 · dual tower · 160 mm',7124,md+'deepcool-ak-series-zero-dark-cpu-air-cooler-r-ak620-bknpmn-e'],
  ['DeepCool AK400','AM5 · single tower · 155 mm',2730,md+'deepcool-ak-series-cpu-air-cooler-r-r-ak400-bknnmn-g-1']],
  [['Montech AIR 903 Max','ATX · 400 mm GPU · 180 mm cooler · four fans',9400,md+'montech-air-903-max-mid-tower-cabinet/'],
- ['Lian Li Lancool 216','ATX · 392 mm GPU · 180 mm cooler · three fans',7299,md+'lian-li-lancool-216-mid-tower-cabinet-g99-lan216x-in']]
+ ['Lian Li Lancool 216','ATX · 392 mm GPU · 180.5 mm cooler · three fans',7299,md+'lian-li-lancool-216-mid-tower-cabinet-g99-lan216x-in']]
 ]
 export const initial=()=>({name:'Blackwell 01',pick:[0,0,0,0,1,1,0,0],owned:[true],quotes:{},step:0})
 export function bill(b){

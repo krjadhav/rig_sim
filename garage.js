@@ -171,5 +171,11 @@ export function garage(scene,b,results){
  }
  block(lead,graphite,5.12,-2.3,1.3,.48,.31,.48,.04)
  for(let j=0;j<6;j++)block(lead,metal,4.93+j*.074,-2.31,1.55,.042,.16,.03)
- return {pad,monitor,stand,driver,lead}
+ const cradle=new T.Group();scene.add(cradle);cradle.position.set(-3.19,-2.456,1.69);cradle.rotation.y=.17
+ for(const x of [-.926,.926]){
+ block(cradle,graphite,x,.053,0,.28,.104,.94,.026)
+ block(cradle,graphite,x,.233,-.278,.23,.44,.125,.021).rotation.x=.413
+ block(cradle,orange,x,.12,.342,.239,.132,.074,.018)
+ }
+ return {pad,monitor,stand,driver,lead,cradle}
 }
