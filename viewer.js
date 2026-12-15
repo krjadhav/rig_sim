@@ -129,6 +129,6 @@ export function rig(scene,b){
  c.fillStyle='#b89b5f';c.font='40px monospace';c.fillText('P N Y   /   32 GB',30,175)
  })
  panel(gpu,top,-1.16,-.18,0,1.72,.69).rotation.x=-Math.PI/2
- for(let j=0;j<8;j++)box(5,edge,.8+j*.16,-1.8,.87,.07,.7,.05)
+ for(let j=0;j<8;j++)box(7,edge,.8+j*.16,-1.8,.87,.07,.7,.05)
  return {groups,fans,lights,wires}
 }

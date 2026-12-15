@@ -30,7 +30,7 @@ export function start(el,b,s,ui){
  const sun=new T.DirectionalLight(0xfff4e3,2.7)
  sun.position.set(-3,9,4);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-9,right:9,top:7,bottom:-7,near:.2,far:25})
- sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.012
+ sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.012
  scene.add(sun)
  function light(color,power,x,y,z,r){
  const l=new T.PointLight(color,power,r,1.5);l.position.set(x,y,z);scene.add(l);return l
@@ -40,10 +40,13 @@ export function start(el,b,s,ui){
  light(0x84cfff,9,.1,2,2.3,5)
  light(0x8473ff,12,3,.3,1.5,5)
  const power=light(0x41ffce,0,1,1,1.4,5)
+ const driverHome=room.driver.position.clone()
+ const angle=new T.Quaternion().setFromUnitVectors(V(1,0,0),V(-.32,.05,1).normalize())
+ const tip=V(1.4,0,0).applyQuaternion(angle)
  const marker=el.parentElement.querySelector('#marker')
  const pressed=new Set()
  const stage=()=>b.job??6
- let held=false,drag=false,down,loose,destination,source,travel,exploded=false,anim=0,disposed=false
+ let held=false,drag=false,down,loose,destination,source,travel,exploded=false,lastPaint=-Infinity,disposed=false
  const toWorld=p=>rigRoot.localToWorld(V(...p))
  function home(close=false){
  controls.target.set(close?.75:0,close?.05:-.2,close?0:.35)
@@ -74,7 +77,17 @@ export function start(el,b,s,ui){
  }
  for(const wire of wires)wire.visible=n>=12&&!exploded
  room.pad.visible=n<7
- room.driver.visible=n!==8&&n!==9
+ room.driver.position.copy(driverHome)
+ room.driver.rotation.set(0,.93,0)
+ if(n===8||n===9){
+ room.driver.position.copy(toWorld([-2.16,n===8?-.37:-.7,1.14])).add(tip).add(V(0,0,.1))
+ room.driver.quaternion.copy(angle)
+ }
+ room.lead.position.set(0,0,0)
+ for(const wire of wires)wire.position.set(0,0,0)
+ if(n===11){
+ for(const wire of wires){wire.visible=true;wire.position.z=.52}
+ }
  room.lead.visible=n<=10
  dots.forEach((m,i)=>m.visible=n>8+i)
  power.intensity=n===13?8:0;room.monitor(n===13)
@@ -87,7 +100,7 @@ export function start(el,b,s,ui){
  ghost.position.set(...centers[slot])
  ghost.scale.set(...[[3.22,.53,1.55],[.7,.7,.18],[3,3.3,.2],[.45,1.48,.68],[1.14,.3,.15],[2,.86,2],[1.4,1.28,1.3]][slot])
  }else{
- source=[room.driver.position,toWorld([-2.16,-.37,1.14]),toWorld([-2.16,-.7,1.14]),V(6,-2.15,1.3),toWorld([.65,-.52,.81]),toWorld([1.94,2.38,.82]),room.stand.position][n-7]
+ source=[driverHome,toWorld([-2.16,-.37,1.14]),toWorld([-2.16,-.7,1.14]),V(6,-2.15,1.3),toWorld([.65,-.52,.81]),toWorld([1.94,2.38,.82]),room.stand.position][n-7]
  }
  renderer.shadowMap.needsUpdate=true
  ui.hud(n,held,exploded)
@@ -116,7 +129,12 @@ export function start(el,b,s,ui){
  if(travel||disposed)return
  if(exploded){exploded=false;arrange();return}
  if(stage()===13)return ui.open('lab')
- if(!loose)return advance()
+ if(!loose){
+ if(stage()===12)return advance()
+ travel={tool:stage(),start:performance.now(),origin:room.driver.quaternion.clone()}
+ ui.sound('lift')
+ return
+ }
  if(!held)return hold()
  travel={from:loose.position.clone(),to:rigRoot.position.clone(),start:performance.now()}
  ghost.visible=false
@@ -188,20 +206,41 @@ export function start(el,b,s,ui){
  camera.position.x=T.MathUtils.clamp(camera.position.x+dx*dt*5,-9,9)
  camera.position.z=T.MathUtils.clamp(camera.position.z+dz*dt*5,3.4,16)
  }
- controls.update()
+ const changed=controls.update()
+ const interval=stage()===13?30:held?45:500
+ if(!changed&&!travel&&!drag&&!renderer.shadowMap.needsUpdate&&t-lastPaint<interval)return
+ lastPaint=t
  if(travel){
  const k=Math.min(1,Math.max(0,(t-travel.start)/430))
- loose.position.lerpVectors(travel.from,travel.to,1-(1-k)**3)
+ const ease=k*k*(3-2*k)
+ switch(travel.tool){
+ case 7:
+ room.driver.position.lerpVectors(driverHome,toWorld([-2.16,-.37,1.14]).add(tip),ease)
+ room.driver.position.y+=Math.sin(k*Math.PI)*1.2
+ room.driver.quaternion.slerpQuaternions(travel.origin,angle,ease)
+ break
+ case 8:case 9:
+ room.driver.quaternion.copy(angle);room.driver.rotateX(k*Math.PI*4)
+ room.driver.position.copy(source).add(tip).add(V(0,0,.1*(1-k)))
+ break
+ case 10:
+ room.lead.position.set(-3*ease,1.6*ease,.7*ease)
+ break
+ case 11:
+ for(const wire of wires)wire.position.z=.52*(1-ease)
+ break
+ default:loose.position.lerpVectors(travel.from,travel.to,1-(1-k)**3)
+ }
  if(k===1)advance()
  }
  if(stage()===13)for(const fan of fans)fan.rotation.z=t*.004
  for(const l of lights)l.material.opacity=.21+.05*Math.sin(t*.002)
  ghost.material.opacity=.28+.12*Math.sin(t*.006)
+ marker.hidden=!!travel||exploded
  const pos=project(held?destination:source)
  const mx=marker.offsetWidth/2+10
  marker.style.left=T.MathUtils.clamp(pos.x,mx,canvas.clientWidth-mx)+'px'
- marker.style.top=T.MathUtils.clamp(pos.y,128,canvas.clientHeight-114)+'px'
- marker.hidden=!!travel||exploded
+ marker.style.top=T.MathUtils.clamp(pos.y,canvas.clientHeight<600?120:140,canvas.clientHeight-95)+'px'
  renderer.render(scene,camera)
  }
  renderer.setAnimationLoop(frame)
