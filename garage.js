@@ -1,3 +1,4 @@
+import {accessories} from './workbench'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -33,36 +34,44 @@ export function garage(scene,b,results){
  function load(url){
  const map=loader.load(url);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return map
  }
- const wall=load('/bay.png'),steel=load('/steel.png')
+ const wall=load('/wall.jpg'),wood=load('/wood.jpg')
  scene.background=new T.Color(0x10151e)
  scene.fog=new T.FogExp2(0x121b26,.018)
- const backdrop=new T.MeshBasicMaterial({map:wall,color:0xbfc5d1})
- block(scene,backdrop,0,-1.72,-7,30,15,.1).castShadow=false
- for(const side of [-1,1])block(scene,backdrop,side*14.8,.2,8,30,15,.1).rotation.y=side*Math.PI/2
+ const backdrop=new T.MeshBasicMaterial({map:wall,color:0xe2dfda})
+ block(scene,backdrop,1.9,-2.46,-7,26,13,.1).castShadow=false
+ for(const side of [-1,1])block(scene,backdrop,side*12.77,-1.74,8,30,15,.1).rotation.y=side*Math.PI/2
  const graphite=0x252930,orange=0xf46113,metal=0x86898d
  block(scene,graphite,0,-10,3,40,.25,30)
- const desk=block(scene,new T.MeshStandardMaterial({map:steel,roughness:.57,metalness:.25}),0,-2.68,0,24,.38,10.5,.08)
+ const desk=block(scene,new T.MeshStandardMaterial({map:wood,bumpMap:wood,bumpScale:.012,roughness:.54,metalness:.015}),0,-2.68,-.35,24,.38,9.8,.08)
  desk.castShadow=false
- block(scene,orange,0,-2.9,0,23.9,.08,10.4)
+ block(scene,orange,0,-2.9,-.35,23.9,.08,9.7)
  for(let i=-2;i<=2;i++){
- block(scene,graphite,4.6*i,-6.5,0,4.56,7,10)
+ block(scene,graphite,4.6*i,-6.5,0,4.56,7,8.46)
  for(let j=0;j<6;j++){
- block(scene,i%2?orange:graphite,4.6*i,-3.55-j,5,4.42,.95,.16)
- block(scene,metal,4.6*i,-3.3-j,5.14,3.9,.09,.13)
+ block(scene,i%2?orange:graphite,4.6*i,-3.55-j,4.21,4.42,.95,.16)
+ block(scene,metal,4.6*i,-3.3-j,4.35,3.9,.09,.13)
  }
  }
  const mat=texture(2048,1024,(c,w,h)=>{
- c.fillStyle='#161c24';c.fillRect(0,0,w,h)
+ c.fillStyle='#293248';c.fillRect(0,0,w,h)
  for(let i=0;i<w;i+=20){
- c.fillStyle=i%100?'#242b34':'#35404b'
+ c.fillStyle=i%100?'#414c63':'#637089'
  c.fillRect(i,0,1,h);c.fillRect(0,i,w,1)
  }
  c.strokeStyle='#b3c2cf';c.lineWidth=2;c.strokeRect(16,16,w-32,h-32)
  for(let i=20;i<w;i+=10)c.fillRect(i,h-16,2,i%50?-12:-22)
+ c.strokeStyle='#8792a9';c.lineWidth=3
+ for(let i=0;i<6;i++){
+ c.strokeRect(51+i*111,62,99,82);c.strokeRect(51+i*111,154,99,82)
+ }
+ for(let j=0;j<10;j++){
+ c.beginPath();c.moveTo(1986,849-j*12);c.lineTo(1777,849-j*12)
+ c.lineTo(1645,717-j*12);c.lineTo(1645,414);c.stroke()
+ }
  c.font='bold italic 44px Arial';c.fillStyle='#b0b7bd';c.fillText('///  RIGSIM',60,957)
  c.font='24px monospace';c.fillText('ESD SAFE    /    01',1710,958)
  })
- block(scene,new T.MeshStandardMaterial({map:mat,roughness:.79}),0,-2.48,.9,13,6.5,.026).rotation.x=-Math.PI/2
+ block(scene,new T.MeshStandardMaterial({map:mat,roughness:.78,metalness:0}),.16,-2.48,.92,11.918,5.959,.026).rotation.x=-Math.PI/2
  const shadow=texture(128,128,c=>{
  const g=c.createRadialGradient(64,64,12,64,64,64);g.addColorStop(0,'#000f');g.addColorStop(1,'#0000')
  c.fillStyle=g;c.fillRect(0,0,128,128)
@@ -72,15 +81,26 @@ export function garage(scene,b,results){
  return obj
  }
  shade(1,0,8,5)
- const pad=shade(-3.34,2,5,2.6)
- const stand=new T.Group();scene.add(stand);stand.position.set(-4.72,-.48,-1.76);stand.rotation.y=.36
+ shade(.855,0,6.18,3.89).rotation.z=-.454
+ const pad=shade(-3.19,1.57,5,2.6)
+ accessories(scene)
+ const stand=new T.Group();scene.add(stand);stand.position.set(-5.19,-.294,-3.19);stand.rotation.y=.296
  stand.userData.action='lab'
- block(stand,graphite,0,-1.23,-.19,.44,1.4,.28)
- block(stand,graphite,0,-1.9,0,2,.13,1.18,.05)
- block(stand,0x111419,0,0,0,4.54,2.69,.2,.085)
- const screen=panel(stand,texture(768,432,()=>{}),0,.035,.106,4.36,2.44)
+ block(stand,graphite,0,-1.28,-.19,.44,1.689,.28)
+ block(stand,graphite,0,-2.128,0,2.41,.13,1.377,.05)
+ block(stand,0x111419,0,0,0,4.966,2.916,.2,.085)
+ const screen=panel(stand,texture(768,432,()=>{}),0,.035,.106,4.79,2.685)
  function monitor(on){
  const c=screen.material.map.image.getContext('2d')
+ if(!on){
+ const g=c.createLinearGradient(0,0,432,432)
+ g.addColorStop(0,'#373a3d');g.addColorStop(.45,'#191a1c');g.addColorStop(1,'#101013')
+ c.fillStyle=g;c.fillRect(0,0,768,432)
+ c.fillStyle='#adaba7';c.font='17px monospace';c.textAlign='center'
+ c.fillText('NO SIGNAL   /   DP 1',384,365);c.textAlign='left'
+ screen.material.map.needsUpdate=true
+ return
+ }
  c.fillStyle='#09141e';c.fillRect(0,0,768,432)
  c.fillStyle='#ff8033';c.font='bold 22px monospace';c.fillText('///   RIGSIM     /     DIAGNOSTICS',36,49)
  c.fillStyle=on?'#69ffcc':'#bfcede';c.font='bold 43px Arial';c.fillText(on?'SYSTEM ONLINE':'STANDBY',36,119)
@@ -117,13 +137,5 @@ export function garage(scene,b,results){
  }
  block(lead,graphite,5.12,-2.3,1.3,.48,.31,.48,.04)
  for(let j=0;j<6;j++)block(lead,metal,4.93+j*.074,-2.31,1.55,.042,.16,.03)
- for(let i=0;i<3;i++){
- const obj=block(scene,i===2?orange:graphite,6.75+i*.14,-1.89+i*1.19,-3.65,3.3,1.16,2,.06)
- obj.rotation.y=-.28
- const tag=texture(512,128,c=>{
- c.fillStyle='white';c.font='italic bold 62px Arial';c.fillText(['B850    /   ATX','DDR5    6000','RYZEN    '+(b.pick[1]?9:7)][i],22,90)
- })
- panel(obj,tag,0,0,1.01,2.95,.74)
- }
  return {pad,monitor,stand,driver,lead}
 }

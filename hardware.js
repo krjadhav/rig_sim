@@ -217,6 +217,14 @@ export function chassis(p,variant){
  block(p,graphite,-2.204,y,.064,.079,.148,1.93,.014)
  grille(p,-2.16,y,.064,1.72,.099,'x',.091,true)
  }
+ block(p,graphite,-2.212,-1.747,.053,.125,.939,2.059)
+ block(p,graphite,-2.212,.209,.053,.125,.294,2.059)
+ block(p,graphite,-2.212,1.217,-.809,.125,1.765,.371)
+ for(let i=0;i<5;i++){
+ const y=.584+.277*i
+ block(p,alloy,-2.299,y,-.79,.09,.194,.34)
+ block(p,black,-2.347,y,-.79,.019,.136,.271)
+ }
  // Cable channels and retained disk sled
  block(p,graphite,1.53,0,-.869,.85,4.34,.253,.058)
  for(const y of [1.26,-.11,-1.39]){

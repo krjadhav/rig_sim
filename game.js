@@ -57,8 +57,8 @@ export function start(el,b,s,ui){
  let held=false,drag=false,down,loose,destination,source,travel,exploded=false,lastPaint=-Infinity,disposed=false
  const toWorld=p=>rigRoot.localToWorld(V(...p))
  function home(close=false){
- controls.target.set(close?.75:0,close?.05:-.2,close?0:.19)
- camera.position.set(close?-2.4:0,close?.37:3.08,close?8.89:11.99)
+ controls.target.set(close?.75:0,close?.05:-.2,close?0:.29)
+ camera.position.set(close?-2.4:0,close?.37:3.57,close?8.89:12.35)
  controls.update()
  }
  function resize(){
@@ -103,7 +103,7 @@ export function start(el,b,s,ui){
  if(slot!==undefined){
  loose=groups[slot];loose.visible=true;scene.add(loose)
  loose.rotation.set([1,2,3,4].includes(slot)?-Math.PI/2:0,.17,0,'YXZ')
- source=V(-3.19,-2.45+heights[slot],1.57)
+ source=V(-3.19,-2.45+heights[slot],1.69)
  loose.position.copy(source).sub(V(...centers[slot]).applyQuaternion(loose.quaternion))
  destination=toWorld(centers[slot])
  ghost.position.set(...centers[slot])

@@ -49,7 +49,7 @@ progress{margin-top:16px}
 #world,.shade{position:fixed;inset:0}
 #world canvas{touch-action:none;cursor:grab}
 #world canvas:active{cursor:grabbing}
-.shade{pointer-events:none;background:linear-gradient(#050911ef,transparent 22%,transparent 68%,#03070eee),radial-gradient(ellipse,transparent 46%,#0006)}
+.shade{pointer-events:none;background:linear-gradient(#050911dc,transparent 17%,transparent 74%,#03070edc),radial-gradient(ellipse,transparent 58%,#0004)}
 header,footer{position:absolute;left:2.6vw;right:2.6vw;justify-content:space-between;pointer-events:none}
 button{pointer-events:auto}
 header{top:3.4vh}
