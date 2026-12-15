@@ -13,20 +13,37 @@ const img=i=>`<i class="part" style="background-position:${i%3*50}% ${Math.floor
 const money=n=>'₹'+n.toLocaleString('en-IN')
 const safe=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 let state=JSON.parse(localStorage.getItem('rig2')||'null')||{b:initial(),saved:[],sound:false,room:25,fan:75,load:4}
+let playing=false, stage=0, misses=0, message=""
 let b=state.b, zoom=1, model=false, exploded=false, focus=false, viewer, audio, generation=0
 const estimate=()=>simulate(b,state.load,state.room,state.fan)
 function save(){localStorage.setItem('rig2',JSON.stringify(state))}
 function refresh(){createIcons({icons});save()}
+const clues=[
+ 'Start with a grounded bench. Which part holds the ATX standoffs?',
+ 'Align the gold triangle with the AM5 socket.',
+ 'Fill A2 and B2 with a matched pair.',
+ 'Secure a 2280 module under the M.2 shield.',
+ 'Apply thermal paste if needed and attach CPU_FAN.',
+ 'Now fasten the populated board onto its standoffs.',
+ 'Route 24-pin ATX and CPU EPS cables from this unit.',
+ 'Seat the dual-slot card in the upper ×16 slot.'
+]
+function challenge(){
+ const order=[7,1,3,4,6,2,5,0]
+ return `<div class="challenge panel"><small>Assembly challenge · ${stage}/10 · ${Math.max(0,stage*100-misses*25)} pts</small><h4>${clues[stage]||['Ready for first boot','Fans spinning · UEFI detected the drive','Build complete'][stage-8]}</h4>
+ <div class="choices">${stage<8?slots.map((s,i)=>order.indexOf(i)<stage?'':btn('fit'+i,s)).join(''):stage===8?btn('fit8','Power on','zap'):stage===9?btn('fit9','Install OS & drivers','check'):btn('lab','Run simulation','activity')}
+ ${btn('exit','Exit challenge','x')}</div><p role="status">${message}</p></div>`
+}
 function render(){
  const {rows,total,due}=bill(b),s=estimate()
  viewer?.dispose();viewer=null
  const id=++generation
  app.innerHTML=`<header><strong><em>///</em> RIG<span>SIM</span></strong><nav>${btn('home','Workbench','wrench','active')}${btn('lab','Simulation','activity')}${btn('builds','My Builds','layers')}</nav><div class="tools">${btn('sound','Toggle sound',state.sound?'volume-2':'volume-x','solo')}${btn('settings','Settings','settings','solo')}</div></header>
- <main class="${focus?'focus':''}">
+ <main class="${playing?'playing':focus?'focus':''}">
  <section class="scene ${model?'model':''}"><div class="art" style="--zoom:${zoom}"></div><div id="canvas"></div>
  <div class="name"><small><i></i> WORKBENCH &nbsp; / &nbsp; 01</small><h1>${safe(b.name)} ${btn('rename','Rename build','pencil','solo')}</h1></div>
  ${!model?`<div class="targets" style="--zoom:${zoom}">${[[0,39,58],[6,40,31],[3,58,34],[5,30,81],[7,90,49]].map(([i,x,y])=>`<button class="target" style="left:${x}%;top:${y}%" data-a="part${i}" aria-label="${slots[i]}"><span>${slots[i]}</span></button>`).join('')}</div>`:''}
- <div class="controls">${btn('model',model?'Garage':'3D View',model?'camera':'box')}${btn('explode','Exploded view','expand','solo '+(exploded?'on':''))}<b></b>${btn('minus','Zoom out','zoom-out','solo')}${btn('plus','Zoom in','zoom-in','solo')}${btn('reset','Reset camera','rotate-ccw','solo')}<b></b>${btn('focus','Focus mode',focus?'minimize':'maximize','solo')}</div></section>
+ ${playing?challenge():''}<div class="controls">${btn('model',model?'Garage':'3D View',model?'camera':'box')}${btn('explode','Exploded view','expand','solo '+(exploded?'on':''))}<b></b>${btn('minus','Zoom out','zoom-out','solo')}${btn('plus','Zoom in','zoom-in','solo')}${btn('reset','Reset camera','rotate-ccw','solo')}<b></b>${btn('focus','Focus mode',focus?'minimize':'maximize','solo')}</div></section>
  <aside class="panel left"><h2>${icon('cpu')} Components <small>8 / 8</small></h2>
  ${rows.map((r,i)=>`<button class="row" data-a="part${i}">${img(i)}<div><small>${slots[i]} ${b.owned[i]?'<u>Owned</u>':''}</small><strong>${r.name}</strong><label>${money(r.price)}</label></div>${icon('chevron-right')}</button>`).join('')}
  </aside>
@@ -39,7 +56,7 @@ function render(){
  ${btn('lab','Run simulation','play','primary')}</div>
  <button class="panel guide" data-a="guide">${icon('book-open')}<div>Assembly guide<small>${b.step} of ${steps.length} steps complete</small></div>${icon('chevron-right')}</button></aside></main>`
  refresh()
- if(model)import('./viewer').then(m=>{if(id===generation)viewer=m.start($('#canvas'),b,exploded,part)}).catch(()=>{model=false;render();show('3D unavailable','Enable WebGL 2 to use the interactive view.')})
+ if(model)import('./viewer').then(m=>{if(id===generation)viewer=m.start($('#canvas'),b,exploded,playing?()=>{}:part,playing?stage:10)}).catch(()=>{model=false;playing=false;render();show('3D unavailable','Enable WebGL 2 to use the interactive view.')})
 }
 function show(title,body){
  modal.innerHTML=`<h2>${title}${btn('close','Close','x','solo')}</h2>${body}`
@@ -75,7 +92,7 @@ function lab(){
 }
 function guide(){
  const [i,title,desc]=steps[b.step]||[]
- show('Assembly guide',`<progress max="10" value="${b.step}"></progress>
+ show('Assembly guide',`${btn('play','Play assembly challenge','play','secondary')}<progress max="10" value="${b.step}"></progress>
  ${title?`<div class="item">${img(i)}<div><small>Step ${b.step+1} / 10 · ${bill(b).rows[i].name}</small><h4>${title}</h4></div></div><p>${desc}</p>${btn('next','Complete step','check','primary')}`:'<h4 class="good">Assembly checklist complete</h4>'+btn('lab','Open simulation','activity','primary')}
  ${b.step?btn('back','Previous step','chevron-left','secondary'):''}
  <p>Follow your exact component manuals first. Keep AC disconnected through step 8. ${link('https://www.intel.com/content/www/us/en/gaming/resources/how-to-build-a-gaming-pc.html','Assembly reference')} · ${link('https://seasonic.com/insights/gpu-upgrading-without-replacing-the-power-supply/','GPU cabling')}</p>`)
@@ -86,6 +103,21 @@ function builds(){
 function update(){modal.close();render()}
 function click(a){
  const i=Number(a.match(/\d+$/)?.[0])
+ if(a==='play'){
+ playing=model=true;exploded=focus=false;stage=misses=0;message='Pick the part that matches each clue.'
+ window.scrollTo(0,0);return update()
+ }
+ if(a.startsWith('fit')){
+ if(i!==(steps[stage]&&stage<8?steps[stage][0]:stage)){
+ misses++
+ message='Try again. Look for the '+slots[steps[stage][0]].toLowerCase()+'.'
+ }else{
+ stage++
+ message=stage===10?'Ready for stress testing.':steps[stage-1][1]+' · complete'
+ }
+ return render()
+ }
+ if(a==='exit'||a==='home'){playing=false;model=false}
  if(a.startsWith('part'))return part(i)
  if(a.startsWith('swap')){b.pick[i]=1-b.pick[i];b.owned[i]=false;b.step=0;update();return part(i)}
  if(a.startsWith('apply')){
@@ -96,7 +128,7 @@ function click(a){
  if(a.startsWith('open')||a==='new'){if(!state.saved.some(s=>JSON.stringify(s)===JSON.stringify(b)))state.saved.push(structuredClone(b));b=state.b=a==='new'?initial():structuredClone(state.saved[i]);return update()}
  switch(a){
  case 'close':return update()
- case 'lab':return lab()
+ case 'lab':if(playing&&stage===10){playing=model=false;render()}return lab()
  case 'bill':return pricing()
  case 'guide':return guide()
  case 'next':b.step++;return guide()

@@ -48,7 +48,7 @@ export function start(el,b,explode,select,stage=10){
  for(const y of [-2.25,2.25])box(7,dark,0,y,0,4.6,.12,2.25)
  for(const x of [-2.22,2.22])for(const z of [-1.05,1.05])box(7,dark,x,0,z,.14,4.5,.14)
  box(7,black,0,0,-1.07,4.5,4.5,.1)
- for(let j=0;j<36;j++)box(7,dark,2.29,0,-1+j*.057,.025,4.48,.018)
+ for(let j=0;j<36;j++)box(7,dark,2.29,0,-1+j*.057,.012,4.48,.009)
  for(let j=0;j<24;j++)box(7,edge,-2+j*.17,2.32,0,.09,.012,1.7)
  for(const x of [-1.9,1.9])box(7,black,x,-2.39,0,.38,.17,1.95)
  for(let j=0;j<3-b.pick[7];j++)fan(7,2.15,b.pick[7]?1.17-j*1.72:1.45-j*1.44,0,b.pick[7]?.8:.66,true)
