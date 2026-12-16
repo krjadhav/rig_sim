@@ -54,7 +54,8 @@ export function garage(scene,b,results){
  scene.fog=new T.FogExp2(0x121b26,.018)
  const backdrop=new T.MeshBasicMaterial({map:wall,color:0xe2dfda})
  block(scene,backdrop,1.9,-2.46,-7,26,13,.1).castShadow=false
- for(const side of [-1,1])block(scene,backdrop,side*12.77,-1.74,8,30,15,.1).rotation.y=side*Math.PI/2
+ const wings=new T.Group();scene.add(wings)
+ for(const side of [-1,1])block(wings,backdrop,side*12.77,-1.74,8,30,15,.1).rotation.y=side*Math.PI/2
  // Continue the rear wall into a steel roof for portrait and low-angle views.
  const overhead=new T.Group();scene.add(overhead)
  block(overhead,0x59544f,0,8.21,-7.32,32,8.61,.45)
@@ -75,7 +76,7 @@ export function garage(scene,b,results){
  }
  overhead.traverse(m=>{m.castShadow=false})
  const graphite=0x252930,orange=0xf46113,metal=0x86898d
- block(scene,graphite,0,-10,3,40,.25,30)
+ block(wings,graphite,0,-10,3,40,.25,30)
  const desk=block(scene,new T.MeshStandardMaterial({map:wood,bumpMap:wood,bumpScale:.012,roughness:.54,metalness:.015}),0,-2.68,-.35,24,.38,9.8,.08)
  desk.castShadow=false
  block(scene,orange,0,-2.9,-.35,23.9,.08,9.7)
@@ -177,5 +178,5 @@ export function garage(scene,b,results){
  block(cradle,graphite,x,.233,-.278,.23,.44,.125,.021).rotation.x=.413
  block(cradle,orange,x,.12,.342,.239,.132,.074,.018)
  }
- return {pad,monitor,stand,driver,lead,cradle}
+ return {wings,pad,monitor,stand,driver,lead,cradle}
 }

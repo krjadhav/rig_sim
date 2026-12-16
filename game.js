@@ -1,3 +1,4 @@
+import {explore} from './explore'
 import {bill,slots} from './engine'
 import {inspect} from './inspect'
 import {layout} from './dimensions'
@@ -74,8 +75,8 @@ export function start(el,b,s,ui){
  names[3]=names[8]='DDR5 · '+(b.pick[3]?32:16)+' GB'
  names[9]=b.pick[7]?'2 × 160 mm':'3 × 140 mm'
  names[10]='140 mm'
- const pressed=new Set()
  const rush=ui.rush
+ let walker
  const stage=()=>b.job??0
  let held=false,drag=false,down,loose,destination,source,travel,exploded=false,lastPaint=-Infinity,disposed=false
  const toWorld=p=>rigRoot.localToWorld(V(...p))
@@ -94,7 +95,7 @@ export function start(el,b,s,ui){
  const w=el.clientWidth,h=el.clientHeight
  renderer.setPixelRatio(Math.min(1.65,devicePixelRatio,Math.sqrt(3500000/(w*h))))
  camera.aspect=w/h
- camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.max(.316,(rush?.421:.499)/camera.aspect)))
+ camera.fov=walker?.active?(w<h?83:66):T.MathUtils.radToDeg(2*Math.atan(Math.max(.316,(rush?.421:.499)/camera.aspect)))
  if(ui.preview){
  camera.setViewOffset(w,h,w>740?-w*.135:0,w>740?0:h*.128,w,h)
  }
@@ -163,6 +164,22 @@ export function start(el,b,s,ui){
  if(!rush&&!ui.preview)ui.hud(n,held,exploded)
  }
  arrange()
+ if(!ui.preview&&!rush){
+  walker=explore(scene,camera,canvas,ui,()=>{
+   room.wings.visible=true
+   controls.enabled=true
+   resize();home();arrange()
+  },resize)
+  if(ui.entrance)leaveBench()
+ }
+ function leaveBench(){
+  if(!walker||walker.active||travel)return
+  down=null;exploded=false
+  rigRoot.rotation.y=restYaw
+  arrange();controls.enabled=false
+  marker.hidden=true;room.wings.visible=false
+  walker.enter()
+ }
  function project(v){
  const p=v.clone().project(camera)
  return {x:(p.x+1)*canvas.clientWidth/2,y:(1-p.y)*canvas.clientHeight/2}
@@ -238,6 +255,7 @@ export function start(el,b,s,ui){
  const p=project(v);return Math.hypot(e.clientX-p.x,e.clientY-p.y)<range
  }
  function press(e){
+ if(walker?.active)return walker.press(e)
  if(e.button!==0||travel)return
  clearHint()
  down={x:e.clientX,y:e.clientY,hit:hit(e)}
@@ -255,6 +273,7 @@ export function start(el,b,s,ui){
  }
  canvas.addEventListener('pointerdown',press,true)
  canvas.onpointermove=e=>{
+ if(walker?.active)return walker.move(e)
  if(down?.yaw!=null){
  rigRoot.rotation.y=down.yaw+(e.clientX-down.x)*.012
  if(stage()===complete-1)source=toWorld([1.94,2.38,.82])
@@ -266,6 +285,7 @@ export function start(el,b,s,ui){
  move(camera.position.clone().addScaledVector(p.sub(camera.position).normalize(),camera.position.distanceTo(destination)*.78))
  }
  canvas.onpointerup=e=>{
+ if(walker?.active)return walker.up(e)
  if(!down)return
  if(down.yaw!=null)controls.enabled=true
  const {hit:obj,x,y}=down;down=null
@@ -286,28 +306,31 @@ export function start(el,b,s,ui){
  else if(obj?.userData.slot!==undefined)ui.open('part'+catalogSlot(obj.userData.slot))
  else if(a)ui.toast('Follow the current objective first')
  }
- canvas.onpointercancel=()=>{down=null;arrange()}
+ canvas.onpointercancel=()=>{if(walker?.active)return walker.stop();down=null;arrange()}
  function key(e){
  if(ui.preview||rush||document.querySelector('dialog').open)return
- if(e.type==='keyup')return pressed.delete(e.code)
+ if(walker?.active)return walker.key(e)
+ if(e.type==='keyup')return
+ if(e.metaKey||e.ctrlKey||e.altKey)return
+ if(!e.repeat&&['KeyS','KeyW','KeyA','KeyD'].includes(e.code)&&!held&&!travel&&!drag){leaveBench();walker.key(e);return}
  if(e.repeat)return
  if(e.code==='KeyE')act()
  if(e.code==='KeyR'){if(held)turn();else{rigRoot.rotation.y=restYaw;home();exploded=false;arrange()}}
  if(e.code==='Escape')arrange()
  if(e.code==='KeyF')home(true)
- pressed.add(e.code)
  }
- const flush=()=>pressed.clear()
+ const flush=()=>walker?.stop()
  window.addEventListener('keydown',key);window.addEventListener('keyup',key);window.addEventListener('blur',flush)
  let last=performance.now()
  function frame(t){
- const dt=Math.min(.06,(t-last)/1000);last=t
+ const dt=Math.min(walker?.active ? .14 : .06,(t-last)/1000);last=t
  if(document.querySelector('dialog').open){flush();return}
- if(pressed.size){
- const dx=Number(pressed.has('KeyD'))-Number(pressed.has('KeyA'))
- const dz=Number(pressed.has('KeyS'))-Number(pressed.has('KeyW'))
- camera.position.x=T.MathUtils.clamp(camera.position.x+dx*dt*5,-9,9)
- camera.position.z=T.MathUtils.clamp(camera.position.z+dz*dt*5,3.4,16)
+ if(walker?.active){
+  if(walker.update(dt)||renderer.shadowMap.needsUpdate||t-lastPaint>500||stage()===complete&&t-lastPaint>55){
+   if(stage()===complete){rotor.rotation.y=t*.008;for(const fan of fans)fan.rotation.z=t*.004}
+   lastPaint=t;pass.render()
+  }
+  return
  }
  const changed=controls.update()
  const interval=stage()===complete?30:held?45:500
@@ -405,11 +428,11 @@ export function start(el,b,s,ui){
  controls.update()
  renderer.shadowMap.needsUpdate=true
  }
- return {act,turn,home(close){
+ return {act,turn,leaveBench,home(close){
  if(!rush&&rigRoot.rotation.y!==restYaw){rigRoot.rotation.y=restYaw;arrange()}
  home(close)
  },view,inspect:(host,i)=>inspect(host,b,i,groups[i]),explode(){exploded=!exploded;home();arrange()},reset(n){b.job=n;exploded=false;home();arrange()},dispose(){
- disposed=true;renderer.setAnimationLoop(null);observer.disconnect();controls.dispose()
+ disposed=true;walker?.dispose();renderer.setAnimationLoop(null);observer.disconnect();controls.dispose()
  window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',flush)
  scene.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})
  pass.dispose();lightMap.dispose();sun.shadow.dispose();renderer.dispose();canvas.remove()

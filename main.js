@@ -26,6 +26,13 @@ function sound(type){
  if(!state.sound)return
  audio??=new AudioContext()
  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
+ if(type==='step'){
+  o.frequency.setValueAtTime(145,t)
+  o.frequency.exponentialRampToValueAtTime(46,t+.1)
+  g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+.17)
+  o.connect(g).connect(audio.destination);o.start();o.stop(t+.18)
+  return
+ }
  o.frequency.value=type==='lift'?420:160
  o.frequency.exponentialRampToValueAtTime(type==='boot'?1280:740,t+(type==='boot'?.65:.066))
  g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.0001,t+(type==='boot'?1:.15))
@@ -42,7 +49,7 @@ function menu(){
  <div class="menuContent">
  <small><em>///</em> GARAGE 01</small>
  <h1>RIG<span>SIM</span></h1>
- <p>Build a PC from an empty case. Follow the ${complete}-step checklist at your own pace.</p>
+ <p>Explore the garage and build a PC from an empty case. Follow the ${complete}-step checklist at your own pace.</p>
  ${btn('new','Start new build','arrow-right','primary')}
  ${progress?btn('resume',(b.job===complete?'View finished build':'Resume build')+' · '+b.job+'/'+complete,'wrench','secondary'):''}
  <div class="menuLinks">
@@ -74,20 +81,28 @@ function hud(n,held,exploded){
  $('#marker').hidden=exploded
  save()
 }
-function render(){
+function render(entrance=false){
  viewer?.dispose();viewer=null
  app.innerHTML=`<div id="world"></div>
  <div class="shade"></div>
  <header><strong><em>///</em> RIG<span>SIM</span></strong><div class="bay">GARAGE <span>01</span></div>
  <nav>${btn('menu','Main menu','house')}${btn('jobs','Jobs','briefcase')}${btn('bill','Parts','cpu')}${btn('builds','Builds','layers')}${btn('lab','Simulation','activity')}${btn('sound','Toggle sound',state.sound?'volume-2':'volume-x','solo')}${btn('settings','Settings','settings','solo')}</nav></header>
+ <section id="walkUI" aria-label="Garage controls">
+ <div id="waypoint"><span id="bearing">↑</span><span id="direction">Workstation</span></div>
+ <div id="reticle"></div>
+ <button id="use" hidden><kbd id="useKey">E</kbd><span id="interact"></span></button>
+ <div id="carry" hidden><button id="rotateItem">R · Rotate</button><button id="light">F · Light</button><button id="returnItem">Q · Return</button></div>
+ <div id="walkHelp"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Walk</span><span>Drag to look · Click to interact</span><button id="look">Mouse look</button></div>
+ <div id="touchPad"><button data-move="KeyW" aria-label="Forward">↑</button><button data-move="KeyA" aria-label="Left">←</button><button data-move="KeyS" aria-label="Back">↓</button><button data-move="KeyD" aria-label="Right">→</button></div>
+ </section>
  <section id="objective"></section><div id="client"></div>
  <div id="partHint" hidden></div>
  <button id="marker" data-a="act" hidden></button><div id="toast" role="status"></div>
  <footer><div class="caption"><small>ACTIVE BUILD</small><button data-a="rename">${safe(b.name)} ${icon('pencil')}</button><button data-a="bill">${money(bill(b).total)} <span> / 8 items</span></button></div>
- <div class="dock"><button id="turn" data-a="turn" hidden>↻ Turn · R</button>${btn('home','Bench','rotate-ccw')}${btn('focus','Inspect','zoom-in')}<button data-a="explode" id="explode">${icon('expand')}Explode</button>${btn('checklist','Checklist','list-checks')}</div>
- <div class="keys"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</div><div>${icon('mouse')} Drag case to rotate · Scroll to zoom</div></div></footer>`
+ <div class="dock">${btn('walk','Step away','arrow-right')}<button id="turn" data-a="turn" hidden>↻ Turn · R</button>${btn('home','Bench','rotate-ccw')}${btn('focus','Inspect','zoom-in')}<button data-a="explode" id="explode">${icon('expand')}Explode</button>${btn('checklist','Checklist','list-checks')}</div>
+ <div class="keys"><div><kbd>S</kbd> Step away</div><div>${icon('mouse')} Drag case to rotate · Scroll to zoom</div></div></footer>`
  refresh()
- try{viewer=start($('#world'),b,estimate(),{hud,open:click,toast,sound})}
+ try{viewer=start($('#world'),b,estimate(),{entrance,hud,open:click,toast,sound})}
  catch(e){console.error(e);$('#objective').innerHTML='<h1>3D unavailable</h1><p>Enable WebGL 2 and reload to play.</p>'}
 }
 
@@ -156,7 +171,8 @@ function update(){modal.close();render()}
 function click(a){
  const i=Number(a.match(/\d+$/)?.[0])
  if(a==='menu')return menu()
- if(a==='resume')return render()
+ if(a==='resume')return render(true)
+ if(a==='walk')return viewer?.leaveBench()
  if(a==='clear')return show('Clear current progress?',`<p>Remove the current build, its assembly progress and any active job. Saved copies and earned badges will stay.</p>${btn('discard','Clear progress','trash-2','primary')}${btn('close','Cancel','','secondary')}`)
  if(a==='discard'){b=state.b=initial();modal.close();return menu()}
  if(a==='checklist')return checklist()
@@ -185,7 +201,7 @@ function click(a){
  b.quotes[i+'-'+b.pick[i]]=+$('#price').value;b.owned[i]=$('#own').checked;return update()
  }
  if(a.startsWith('delete')){if(confirm('Delete this saved copy?'))state.saved.splice(i,1);if($('#menu'))menu();return builds()}
- if(a.startsWith('open')||a==='new'){if(JSON.stringify(b)!==JSON.stringify(initial())&&!state.saved.some(s=>JSON.stringify(s)===JSON.stringify(b)))state.saved.push(structuredClone(b));b=state.b=a==='new'?initial():structuredClone(state.saved[i]);return update()}
+ if(a.startsWith('open')||a==='new'){if(JSON.stringify(b)!==JSON.stringify(initial())&&!state.saved.some(s=>JSON.stringify(s)===JSON.stringify(b)))state.saved.push(structuredClone(b));b=state.b=a==='new'?initial():structuredClone(state.saved[i]);modal.close();return render(true)}
  switch(a){
  case 'close':modal.close();return refresh()
  case 'lab':return lab()
@@ -197,9 +213,15 @@ function click(a){
  case 'copy':state.saved.unshift(structuredClone(b));return builds()
  case 'rename':return show('Rename build','<input maxlength="24" aria-label="Name" id="name" value="'+safe(b.name)+'">'+btn('title','Save name','check','primary'))
  case 'title':b.name=$('#name').value.trim()||b.name;return update()
- case 'settings':return show('Garage settings',`<p>Point at parts to identify them. Drag the case to turn it during assembly. Press R with a part in hand to rotate it. Drag the background to orbit, scroll or pinch to zoom. Move with WASD, inspect with F and reset with R. Click the part and then its target, drag it into place or use E. Escape cancels placement. Click installed parts to edit them. Swaps reset affected progress. This is a simplified practice sequence. Open Checklist for the hardware reference.</p>${btn('sound',state.sound?'Mute clicks':'Enable clicks','volume-2','secondary')}${btn('check','Compatibility','shield-check','secondary')+btn('lab','Workload & cooling settings','fan','secondary')}`)
+ case 'settings':return show('Garage settings',`<p>Point at parts to identify them. Drag the case to turn it during assembly. Press R with a part in hand to rotate it. Drag the background to orbit, scroll or pinch to zoom. Step away with S and walk with WASD. Drag to look around or enable Mouse look and press Escape to release it. At the bench, inspect with F and reset with R. Click the part and then its target, drag it into place or use E. Escape cancels placement. Click installed parts to edit them. Swaps reset affected progress. This is a simplified practice sequence. Open Checklist for the hardware reference.</p>${btn('sound',state.sound?'Mute sounds':'Enable sounds','volume-2','secondary')}${btn('check','Compatibility','shield-check','secondary')+btn('lab','Workload & cooling settings','fan','secondary')}`)
  case 'check':return show('Compatibility',`<h4>AM5 · ATX · DDR5</h4><p>Both B850 boards support Ryzen 9000 and have a primary PCIe 5.0 ×16 slot and M.2 storage. Check BIOS revision and the memory QVL. Rated DDR5-6000 requires a supported profile and is not guaranteed.</p><h4>Case clearance</h4><p>${layout(b).clearance.gpu.toFixed(1)} mm nominal spare GPU length · ${layout(b).clearance.cpu} mm spare cooler height. Verify RAM, GPU cable and panel clearance before ordering.</p><h4>Power & cooling</h4><p>Native 16-pin supply · ${simulate(b).margin} W estimated full-load headroom. ${b.pick[1]?'AMD recommends liquid cooling for best 9950X performance. Consider Eco Mode or stronger cooling.':'Check temperatures under load after assembly.'}</p>${btn('lab','Test workload','activity','primary')}`)
- case 'sound':state.sound=!state.sound;break
+ case 'sound':{
+  state.sound=!state.sound
+  const button=$('nav [data-a=sound]')
+  button.innerHTML=icon(state.sound?'volume-2':'volume-x')
+  if(modal.open)return click('settings')
+  return refresh()
+ }
 
  }
  update()
