@@ -125,3 +125,8 @@ u{font-size:11px;color:var(--green);text-decoration:none}
 #preview .bounds{left:8px}
 #preview .recenter{right:8px}
 #preview+p{font-size:11px;text-align:center;margin:5px 0 12px}
+#partHint{position:fixed;z-index:5;pointer-events:none;max-width:calc(100vw - 16px);white-space:pre-line;background:#080f16ed;padding:9px 13px;border-left:2px solid #70efde;line-height:1.65;font-size:12px;box-shadow:0 4px 18px #0005}
+#partHint::first-line{font-weight:700;color:#91f8eb;font-size:13px}
+#turn[hidden]{display:none}
+#turn{color:#91f8eb;white-space:nowrap}
+@media(max-width:560px){.dock:has(#turn:not([hidden])) #explode{display:none}}

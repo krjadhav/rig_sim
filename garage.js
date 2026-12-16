@@ -116,7 +116,7 @@ export function garage(scene,b,results){
  }
  shade(1,0,8,5)
  shade(.855,0,6.18,3.89).rotation.z=-.454
- const pad=shade(-3.19,1.57,5,2.6)
+ const pad=shade(1.04,3.12,3.8,1.6)
  accessories(scene)
  const stand=new T.Group();scene.add(stand);stand.position.set(-5.19,-.294,-3.19);stand.rotation.y=.296
  stand.userData.action='lab'
@@ -171,7 +171,7 @@ export function garage(scene,b,results){
  }
  block(lead,graphite,5.12,-2.3,1.3,.48,.31,.48,.04)
  for(let j=0;j<6;j++)block(lead,metal,4.93+j*.074,-2.31,1.55,.042,.16,.03)
- const cradle=new T.Group();scene.add(cradle);cradle.position.set(-3.19,-2.456,1.69);cradle.rotation.y=.17
+ const cradle=new T.Group();scene.add(cradle);cradle.position.set(1.04,-2.456,3.12)
  for(const x of [-.926,.926]){
  block(cradle,graphite,x,.053,0,.28,.104,.94,.026)
  block(cradle,graphite,x,.233,-.278,.23,.44,.125,.021).rotation.x=.413

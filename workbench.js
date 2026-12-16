@@ -97,7 +97,8 @@ function lamp(p){
 }
 export function accessories(scene){
  const p=new T.Group();scene.add(p)
- peripherals(p);toolChest(p);lamp(p)
+ const desk=new T.Group();p.add(desk);desk.position.x=-3.6
+ peripherals(desk);toolChest(p);lamp(p)
  batch(p)
 }
 

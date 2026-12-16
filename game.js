@@ -1,3 +1,4 @@
+import {bill,slots} from './engine'
 import {inspect} from './inspect'
 import {layout} from './dimensions'
 import {screw} from './hardware'
@@ -30,11 +31,13 @@ export function start(el,b,s,ui){
  controls.minPolarAngle=.44;controls.maxPolarAngle=1.67
  controls.minAzimuthAngle=-1.32;controls.maxAzimuthAngle=1.32
  controls.minDistance=4;controls.maxDistance=17
+ const restYaw=-.454
  const rigRoot=new T.Group()
- rigRoot.position.set(.86,0,0);rigRoot.rotation.y=-.454;scene.add(rigRoot)
+ rigRoot.position.set(.86,0,0);rigRoot.rotation.y=restYaw;scene.add(rigRoot)
  const {centers,sizes}=layout(b)
  const heights=sizes.map(([x,y,z],i)=>[1,2,3,4].includes(i)?z/2:y/2)
- heights[2]=.04;heights[0]=.633
+ heights[2]=.055;heights[0]=.633
+ const bench=[[1.04,3.12],[-1.22,1.4],[-3.95,1.82],[-2.1,1.65],[-1.22,2.08],[-2.81,-.93],[-4.59,-.93]]
  const {groups,lights,fans,wires,bundle,port,rotor,modules}=rig(rigRoot,b)
  const room=garage(scene,b,s)
  const hemi=new T.HemisphereLight(0xfff4e6,0xb6a492,.87)
@@ -57,12 +60,20 @@ export function start(el,b,s,ui){
  const angle=new T.Quaternion().setFromUnitVectors(V(1,0,0),V(-.32,.05,1).normalize())
  const tip=V(1.4,0,0).applyQuaternion(angle)
  const marker=el.parentElement.querySelector('#marker')
+ const hint=el.parentElement.querySelector('#partHint')
+ const names=bill(b).rows.map(row=>row.name)
  const pressed=new Set()
  const rush=ui.rush
- const stage=()=>b.job??6
+ const stage=()=>b.job??0
  let held=false,drag=false,down,loose,destination,source,travel,exploded=false,lastPaint=-Infinity,disposed=false
  const toWorld=p=>rigRoot.localToWorld(V(...p))
  function home(close=false){
+ if(!rush&&!close){
+ controls.target.set(-.18,-.36,.5)
+ camera.position.set(-.18,6.25,13.65)
+ controls.update()
+ return
+ }
  controls.target.set(close?.75:innerWidth<650?-.25:0,close?.05:-.2,close?0:.29)
  camera.position.set(close?-2.4:0,close?.37:3.57,close?8.89:12.35)
  controls.update()
@@ -71,18 +82,26 @@ export function start(el,b,s,ui){
  const w=el.clientWidth,h=el.clientHeight
  renderer.setPixelRatio(Math.min(1.65,devicePixelRatio,Math.sqrt(3500000/(w*h))))
  camera.aspect=w/h
- camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.max(.316,.421/camera.aspect)))
+ camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.max(.316,(rush?.421:.499)/camera.aspect)))
  camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.shadowMap.needsUpdate=true
  }
  home()
  const observer=new ResizeObserver(resize);observer.observe(el);resize()
  const ghost=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0x5ef7eb,opacity:.28,transparent:true,depthWrite:false}))
+ const outline=new T.LineSegments(new T.EdgesGeometry(ghost.geometry),new T.LineBasicMaterial({color:0x8ffff4,depthTest:false,transparent:true}))
+ outline.renderOrder=5
+ ghost.add(outline)
  rigRoot.add(ghost)
  const dots=[-.185,-.416].map(y=>{
  const m=new T.Group();screw(m,0,0,0,.053)
  m.position.set(-2.16,y,1.14);rigRoot.add(m);return m
  })
+ function clearHint(){
+ if(hint)hint.hidden=true
+ canvas.style.cursor=''
+ }
  function arrange(){
+ clearHint()
  const n=stage(),slot=order[n]
  held=false;drag=false;controls.enabled=true;ghost.visible=false;loose=null;travel=null
  for(const [i,g] of groups.entries()){
@@ -92,7 +111,7 @@ export function start(el,b,s,ui){
  }
  bundle.visible=n>=6&&!exploded
  for(const wire of wires)wire.visible=n>=12&&!exploded
- room.pad.visible=n<7;room.cradle.visible=n===6
+ room.pad.visible=n<7;room.cradle.visible=n<7
  room.driver.position.copy(driverHome)
  room.driver.rotation.set(0,.93,0)
  if(n===8||n===9){
@@ -107,11 +126,16 @@ export function start(el,b,s,ui){
  room.lead.visible=n<=10
  dots.forEach((m,i)=>m.visible=n>8+i)
  power.intensity=n===13?8:0;room.monitor(n===13)
+ for(const i of order.slice(n)){
+ const g=groups[i], [x,z]=bench[i]
+ scene.add(g);g.visible=true
+ g.rotation.set(i===0?-1.35:[1,2,3,4].includes(i)?-Math.PI/2:0,0,0)
+ const center=V(x,-2.46+heights[i],z)
+ g.position.copy(center).sub(V(...centers[i]).applyQuaternion(g.quaternion))
+ if(i===slot)source=center
+ }
  if(slot!==undefined){
- loose=groups[slot];loose.visible=true;scene.add(loose)
- loose.rotation.set(slot===0?-1.35:[1,2,3,4].includes(slot)?-Math.PI/2:0,.17,0,'YXZ')
- source=V(-3.19,-2.45+heights[slot],1.69)
- loose.position.copy(source).sub(V(...centers[slot]).applyQuaternion(loose.quaternion))
+ loose=groups[slot]
  destination=toWorld(centers[slot])
  ghost.position.set(...centers[slot])
  ghost.scale.set(...sizes[slot].map(n=>Math.max(n,.105)))
@@ -127,11 +151,21 @@ export function start(el,b,s,ui){
  return {x:(p.x+1)*canvas.clientWidth/2,y:(1-p.y)*canvas.clientHeight/2}
  }
  function hold(){
- if(exploded){exploded=false;arrange()}
- held=true;room.cradle.visible=false;ghost.visible=true;renderer.shadowMap.needsUpdate=true
+ if(exploded||rigRoot.rotation.y!==restYaw){
+ rigRoot.rotation.y=restYaw;exploded=false;arrange()
+ }
+ held=true;room.cradle.visible=stage()<6;ghost.visible=true;renderer.shadowMap.needsUpdate=true
  loose.rotation.copy(rigRoot.rotation)
- move(destination.clone().add(V(-1.8,.48,2.25)))
+ clearHint()
+ move(destination.clone().add(V(-2.25,.18,2.15)))
  ui.hud(stage(),true,false);ui.sound('lift')
+ }
+ function turn(){
+ if(!held||travel)return
+ const center=loose.localToWorld(V(...centers[order[stage()]]))
+ loose.rotateZ(Math.PI/2)
+ move(center)
+ renderer.shadowMap.needsUpdate=true
  }
  function move(p){
  loose.position.copy(p).sub(V(...centers[order[stage()]]).applyQuaternion(loose.quaternion))
@@ -152,13 +186,34 @@ export function start(el,b,s,ui){
  return
  }
  if(!held)return hold()
- travel={from:loose.position.clone(),to:rigRoot.position.clone(),start:performance.now()}
+ travel={from:loose.localToWorld(V(...centers[order[stage()]])),origin:loose.quaternion.clone(),start:performance.now()}
  ghost.visible=false
  }
+ function hover(e){
+ if(rush||held||travel||down||e.pointerType==='touch')return
+ const obj=hit(e)
+ if(!obj)return clearHint()
+ const {slot,action}=obj.userData
+ const label=slots[slot]??{driver:'Screwdriver',cable:'16-pin power cable',lab:'Monitor'}[action]
+ if(!label)return clearHint()
+ const step=order.indexOf(slot)
+ const help=exploded?'Click to inspect':obj===loose?'Click to pick up · Drag to fit':slot===7&&(stage()<7||stage()>=12)?'Drag to rotate · Click to inspect':
+ step>=stage()?'Step '+(step+1)+' · Click to inspect':slot!=null?'Click to inspect':
+ action==='lab'?'Open simulation':action==='driver'?'Step 8':'Step 11'
+ hint.textContent=label+(names[slot]?' · '+names[slot]:'')+'\n'+help
+ hint.hidden=false
+ hint.style.left=Math.max(8,Math.min(e.clientX+18,canvas.clientWidth-hint.offsetWidth-8))+'px'
+ hint.style.top=(e.clientY+hint.offsetHeight+28>canvas.clientHeight?e.clientY-hint.offsetHeight-12:e.clientY+15)+'px'
+ canvas.style.cursor=slot===7?'grab':'pointer'
+ }
+ canvas.onpointerleave=clearHint
  function hit(e){
  const ray=new T.Raycaster()
  ray.setFromCamera({x:e.clientX/canvas.clientWidth*2-1,y:1-e.clientY/canvas.clientHeight*2},camera)
- let obj=ray.intersectObjects([...groups.filter(g=>g.visible),room.driver,room.lead,room.stand].filter(g=>g.visible))[0]?.object
+ let obj=ray.intersectObjects([...groups,room.driver,room.lead,room.stand].filter(g=>g.visible)).find(({object})=>{
+ for(let p=object;p;p=p.parent)if(!p.visible)return false
+ return true
+ })?.object
  while(obj&&obj.userData.slot===undefined&&!obj.userData.action)obj=obj.parent
  return obj
  }
@@ -167,21 +222,35 @@ export function start(el,b,s,ui){
  }
  function press(e){
  if(e.button!==0||travel)return
+ clearHint()
  down={x:e.clientX,y:e.clientY,hit:hit(e)}
- if(loose&&!exploded&&(down.hit===loose||(!held&&near(e,source,34)))){
- controls.enabled=false;drag=true
+ if(!rush&&!held&&!exploded&&down.hit===groups[7]&&(stage()<7||stage()>=12)){
+ down.yaw=rigRoot.rotation.y
+ controls.enabled=false
+ canvas.setPointerCapture(e.pointerId)
+ return
+ }
+ if(loose&&!exploded&&(down.hit===loose||(!held&&!down.hit&&near(e,source,14)))){
  if(!held)hold()
+ controls.enabled=false;drag=true
  canvas.setPointerCapture(e.pointerId)
  }
  }
  canvas.addEventListener('pointerdown',press,true)
  canvas.onpointermove=e=>{
- if(!drag||!held||travel)return
+ if(down?.yaw!=null){
+ rigRoot.rotation.y=down.yaw+(e.clientX-down.x)*.012
+ if(stage()===12)source=toWorld([1.94,2.38,.82])
+ renderer.shadowMap.needsUpdate=true
+ return
+ }
+ if(!drag||!held||travel)return hover(e)
  const p=V(e.clientX/canvas.clientWidth*2-1,1-e.clientY/canvas.clientHeight*2,.5).unproject(camera)
  move(camera.position.clone().addScaledVector(p.sub(camera.position).normalize(),camera.position.distanceTo(destination)*.78))
  }
  canvas.onpointerup=e=>{
  if(!down)return
+ if(down.yaw!=null)controls.enabled=true
  const {hit:obj,x,y}=down;down=null
  const moved=Math.hypot(e.clientX-x,e.clientY-y)>6
  if(drag){
@@ -195,7 +264,7 @@ export function start(el,b,s,ui){
  const a=obj?.userData.action
  if(held&&near(e,destination,100))return act()
  if(held)return
- if(near(e,source,38)||a==='driver'&&stage()===7||a==='cable'&&stage()===10)return act()
+ if((!obj||!loose)&&near(e,source,38)||a==='driver'&&stage()===7||a==='cable'&&stage()===10)return act()
  if(a==='lab')ui.open(a)
  else if(obj?.userData.slot!==undefined)ui.open('part'+obj.userData.slot)
  else if(a)ui.toast('Follow the current objective first')
@@ -206,7 +275,7 @@ export function start(el,b,s,ui){
  if(e.type==='keyup')return pressed.delete(e.code)
  if(e.repeat)return
  if(e.code==='KeyE')act()
- if(e.code==='KeyR'){home();exploded=false;arrange()}
+ if(e.code==='KeyR'){if(held)turn();else{rigRoot.rotation.y=restYaw;home();exploded=false;arrange()}}
  if(e.code==='Escape')arrange()
  if(e.code==='KeyF')home(true)
  pressed.add(e.code)
@@ -246,7 +315,9 @@ export function start(el,b,s,ui){
  case 11:
  for(const wire of wires)wire.position.z=port[2]+.42*(1-ease)
  break
- default:loose.position.lerpVectors(travel.from,travel.to,1-(1-k)**3)
+ default:
+ loose.quaternion.slerpQuaternions(travel.origin,rigRoot.quaternion,ease)
+ move(V().lerpVectors(travel.from,destination,ease))
  }
  if(k===1)advance()
  }
@@ -316,7 +387,10 @@ export function start(el,b,s,ui){
  controls.update()
  renderer.shadowMap.needsUpdate=true
  }
- return {act,home,view,inspect:(host,i)=>inspect(host,b,i,groups[i]),explode(){exploded=!exploded;home();arrange()},reset(n){b.job=n;exploded=false;home();arrange()},dispose(){
+ return {act,turn,home(close){
+ if(!rush&&rigRoot.rotation.y!==restYaw){rigRoot.rotation.y=restYaw;arrange()}
+ home(close)
+ },view,inspect:(host,i)=>inspect(host,b,i,groups[i]),explode(){exploded=!exploded;home();arrange()},reset(n){b.job=n;exploded=false;home();arrange()},dispose(){
  disposed=true;renderer.setAnimationLoop(null);observer.disconnect();controls.dispose()
  window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',flush)
  scene.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})
