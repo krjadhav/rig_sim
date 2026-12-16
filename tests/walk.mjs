@@ -10,7 +10,9 @@ try{
  page.on('pageerror',err=>errors.push(err))
  await page.goto(process.argv[2]||'http://127.0.0.1:5173/',{waitUntil:'networkidle'})
  assert.equal(await page.locator('#version').innerText(),'v'+pkg.version)
- await page.click('[data-a=new]')
+ await page.evaluate(()=>{const s=JSON.parse(localStorage.rig2);s.b.collected=14;localStorage.rig2=JSON.stringify(s)})
+ await page.reload({waitUntil:'networkidle'})
+ await page.click('[data-a=resume]')
  await page.waitForSelector('.walking #direction')
  const drag=async(dx,dy)=>{
   await page.mouse.move(410,210)
@@ -32,7 +34,7 @@ try{
  await page.waitForFunction(()=>parseFloat(document.querySelector('#direction').textContent.split('· ')[1])<=1.85)
  await page.keyboard.up('w')
  await page.waitForTimeout(1200)
- const z=parseFloat((await page.locator('#direction').innerText()).split('· ')[1])*10+5
+ const z=parseFloat((await page.locator('#direction').innerText()).split('· ')[1])*10+2
  const yaw=Math.atan2(9.45,z-21.28)
  const pitch=Math.atan2(6.9,Math.hypot(9.45,z-21.28))
  await drag(-yaw*900/(2*Math.PI),(pitch-.22)*550/Math.PI)
