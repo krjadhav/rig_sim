@@ -1,0 +1,62 @@
+#stockList{
+ position:absolute;top:13%;left:2.6vw;display:grid;gap:5px;
+ background:#091116e6;border-left:3px solid #6bf3d6;border-radius:0 7px 7px 0;
+ padding:12px 16px;box-shadow:0 4px 20px #0003;max-width:calc(100% - 5.2vw)
+}
+#walkUI #stockList button{
+ color:#84f7dd;font-size:11px;letter-spacing:1.3px;font-weight:700;
+ padding:2px 0;text-transform:uppercase;justify-content:start;border:none;background:none
+}
+#walkUI #stockList button:hover{color:white}
+#stockList svg{width:15px;height:15px}
+#stockList strong{font:600 22px 'Barlow Condensed'}
+#stockList span,.undoHint{color:#c6d1dc;font-size:12px}
+.supplyList summary{font-size:15px;font-weight:600;padding:6px 0 14px}
+#objective{max-width:min(355px,95vw)}
+#objective p{line-height:1.45}
+#objective .track{gap:3px}
+#objective[data-phase=wrong] p{color:#ffc59f}
+.undoHint{margin-top:10px}
+#app #marker,#gripPoint,#undoPoint,#fetchPart,#stroke{
+ position:absolute;pointer-events:none;transform:translate(-50%,-50%);
+ --pin:var(--o);width:13px;height:13px;border-radius:50%;padding:0;
+ border:2px solid white;background:var(--pin);box-shadow:0 0 0 2px #07131bae,0 0 15px var(--pin)
+}
+#app #marker::before,#app #marker::after{display:none}
+#app #fetchPart,#app #gripPoint{--pin:#58f9e0}
+#app #gripPoint,#app #undoPoint{background:#10242a70;border-color:var(--pin);width:21px;height:21px}
+#app #undoPoint{--pin:#c4d6e1;width:16px;height:16px;border-style:dashed}
+#app #stroke{
+ --angle:calc(var(--progress,0)*1turn);width:52px;height:52px;
+ border:none;box-shadow:none;background:conic-gradient(#64f9d6 var(--angle),#17232dcc 0);
+ mask:radial-gradient(transparent 54%,#000 56%)
+}
+#app #stroke[data-phase=insert]{background:none;mask:none}
+#stroke[data-phase=insert]::before{
+ content:'';position:absolute;left:22px;top:37px;width:8px;height:60px;
+ background:linear-gradient(#63f6db calc(var(--progress,0)*100%),#fff8 0);
+ border:1px solid #0b1d27;border-radius:5px
+}
+#stroke[data-phase=insert]::after{
+ content:'';position:absolute;left:18px;top:79px;width:15px;height:15px;
+ border:solid #70ffdc;border-width:0 4px 4px 0;transform:rotate(45deg);filter:drop-shadow(1px 1px 2px #000)
+}
+.walking :is(#gripPoint,#undoPoint,#stroke),#app :is(#marker,#fetchPart,#gripPoint,#undoPoint,#stroke)[hidden]{display:none}
+@media(max-width:740px){
+ #stockList{top:120px;left:10px;padding:7px 11px;gap:2px}
+ #stockList strong{font-size:18px}
+ #stockList span,.undoHint{font-size:11px}
+}
+@media(max-height:550px){
+ #stockList{top:58px;left:8px;transform:scale(.85);transform-origin:left top;max-width:240px}
+ #waypoint{top:8px}
+ .undoHint{display:none}
+}
+.packing #walkUI :is(#reticle,#walkHelp){display:none}
+.packing #walkUI #use{top:auto;bottom:4%}
+@media(pointer:coarse),(max-width:740px){
+ .packing #walkUI #touchPad{display:none}
+}
+@media(min-width:900px){
+ #world .featureMap .featureNote{left:auto;right:3%;transform:none;bottom:16%}
+}

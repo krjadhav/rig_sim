@@ -17,7 +17,7 @@ export const parts=[
  [['Montech AIR 903 Max','ATX · 400 mm GPU · 180 mm cooler · four fans',9400,md+'montech-air-903-max-mid-tower-cabinet/'],
  ['Lian Li Lancool 216','ATX · 392 mm GPU · 180.5 mm cooler · three fans',7299,md+'lian-li-lancool-216-mid-tower-cabinet-g99-lan216x-in']]
 ]
-export const initial=()=>({name:'Blackwell 01',pick:[0,0,0,0,1,1,0,0],owned:[true],quotes:{},step:0,job:0,assembly:2})
+export const initial=()=>({name:'Blackwell 01',pick:[0,0,0,0,1,1,0,0],owned:[true],quotes:{},step:0,job:0,assembly:3,collected:0})
 export function bill(b){
  const rows=b.pick.map((j,i)=>{const [name,spec,price,url]=parts[i][j];return {name,spec,url,price:b.quotes[i+'-'+j]??price}})
  const sum=all=>rows.reduce((n,r,i)=>n+(all||!b.owned[i]?r.price:0),0)
