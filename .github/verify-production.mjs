@@ -32,7 +32,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     '',
     `[Open RigSim](${site}) · Expected **${expected}** · ${result}`,
     '',
-    'This check compares the public version badge with package.json. It does not deploy code or verify a specific commit hash.'
+    'This check compares the public version badge with package.json. The badge alone does not identify a commit hash.'
   ].join('\n'))
 }
 if (!matched) {
