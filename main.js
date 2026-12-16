@@ -1,14 +1,14 @@
-import {arcade} from './arcade'
+import {order,actions,labels,targets as sockets,tools,complete,migrate} from './assembly'
 import {layout} from './dimensions'
 import {jobs,evaluate} from './jobs'
 import '@fontsource-variable/inter'
 import '@fontsource/barlow-condensed/600.css'
 import '@fontsource/barlow-condensed/700-italic.css'
 import './style.css'
-import {createIcons,Briefcase,Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee} from 'lucide'
+import {createIcons,ListChecks,House,Briefcase,Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee} from 'lucide'
 import {initial,parts,slots,bill,simulate,loads} from './engine'
 import {steps} from './guide'
-const icons={Briefcase,Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee}
+const icons={ListChecks,House,Briefcase,Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee}
 const $=q=>document.querySelector(q), app=$('#app'), modal=$('dialog')
 const icon=n=>'<i data-lucide="'+n+'"></i>'
 const btn=(a,t,n='',cl='')=>`<button data-a="${a}" class="${cl}" title="${t}">${n?icon(n):''}${cl.includes('solo')?'':t}</button>`
@@ -16,7 +16,8 @@ const img=i=>`<i class="part" style="background-position:${i%3*50}% ${Math.floor
 const money=n=>'₹'+n.toLocaleString('en-IN')
 const safe=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 let state=JSON.parse(localStorage.getItem('rig2')||'null')||{b:initial(),saved:[],sound:false,room:25,fan:75,load:4}
-import {start,order,actions} from './game'
+import {start} from './game'
+for(const build of [state.b,...state.saved])migrate(build)
 let b=state.b,viewer,audio,timer
 const estimate=()=>simulate(b,state.load,state.room,state.fan)
 function save(){localStorage.setItem('rig2',JSON.stringify(state))}
@@ -33,30 +34,57 @@ function sound(type){
 function toast(t){
  $('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',1900)
 }
+function menu(){
+ viewer?.dispose();viewer=null
+ const progress=b.job>0||b.contract!=null||b.step>0||JSON.stringify(b)!==JSON.stringify(initial())
+ app.innerHTML=`<div id="world" inert></div>
+ <main id="menu">
+ <div class="menuContent">
+ <small><em>///</em> GARAGE 01</small>
+ <h1>RIG<span>SIM</span></h1>
+ <p>Build a PC from an empty case. Follow the ${complete}-step checklist at your own pace.</p>
+ ${btn('new','Start new build','arrow-right','primary')}
+ ${progress?btn('resume',(b.job===complete?'View finished build':'Resume build')+' · '+b.job+'/'+complete,'wrench','secondary'):''}
+ <div class="menuLinks">
+ ${state.saved.length?btn('builds','Saved builds ('+state.saved.length+')','layers'):''}
+ ${progress?btn('clear','Clear progress','trash-2'):''}
+ </div></div></main>`
+ refresh()
+ const empty=initial()
+ try{viewer=start($('#world'),empty,simulate(empty),{preview:true})}
+ catch(e){console.error(e)}
+}
+function checklist(){
+ show('Assembly checklist',`<p>${b.job} of ${complete} complete. Each step checks off as you work.</p>
+ <ol class="steps">${actions.map((text,i)=>`<li class="${i<b.job?'done':i===b.job?'current':''}"><b>${i<b.job?icon('check'):i+1}</b>${text}<small>${i<b.job?'Done':i===b.job?'Next':''}</small></li>`).join('')}</ol>
+ ${btn('close','Back to bench','wrench','primary')}${btn('guide','Hardware reference','book-open','secondary')}`)
+ modal.querySelector('.current')?.scrollIntoView({block:'nearest'})
+}
 function hud(n,held,exploded){
  const slot=order[n],row=bill(b).rows[slot]
- const targets=['ATX mounting tray','AM5 socket','A2 and B2 slots','M.2 slot','CPU mount','Lower PSU bay','PCIe x16 slot']
  $('#turn').hidden=!held
- const title=n===13?'System online':n===6?'Install the RTX PRO 4500':actions[n]
- const desc=exploded?'Inspect any installed component.':n===13?'Boot complete. Test your build.':row?held?'Fit to the highlighted '+targets[n]+'.':'Pick up the '+row.name+'.':['Secure the card to the case.','Fasten the bracket to the chassis.','Secure the second mounting point.','Find the PSU lead on the bench.','Seat the plug fully, leaving slack.','Start the rig and check the display.'][n-7]
+ const title=n===complete?'System online':actions[n]
+ const part=slot===3||slot===8?'DDR5 module for '+sockets[n]:row?.name??labels[slot]
+ const desc=exploded?'Inspect any component.':n===complete?'Boot complete. Test your build.':slot!==undefined?held?'Fit to the highlighted '+sockets[n]+'.':'Pick up the '+part+'.':['Secure the card to the case.','Fasten the bracket to the chassis.','Secure the second mounting point.','Find the PSU lead on the bench.','Seat the plug fully, leaving slack.','Start the rig and check the display.'][n-tools]
  $('#client').innerHTML=b.contract==null?'':btn('targets',jobs[b.contract].title+' · '+evaluate(b,b.contract,state.fan).filter(([,ok])=>ok).length+'/'+evaluate(b,b.contract,state.fan).length,'briefcase')
- $('#objective').innerHTML='<small><i></i> '+(n===13?'JOB COMPLETE':'CURRENT OBJECTIVE')+'</small><h1>'+title+'</h1><p>'+desc+'</p><div class="track">'+Array.from({length:13},(_,i)=>'<b class="'+(i<n?'done':i===n?'now':'')+'"></b>').join('')+'</div>'
- $('#marker').innerHTML='<kbd>E</kbd>'+(held?targets[n]:row?'Pick up '+['GPU','CPU','board','RAM','SSD','PSU','cooler'][slot]:actions[n])
+ $('#objective').innerHTML=`<button data-a="checklist">${icon('list-checks')} Checklist · ${n}/${complete} ${icon('chevron-right')}</button><h1>${title}</h1><p>${desc}</p><div class="track">${actions.map((_,i)=>'<b class="'+(i<n?'done':i===n?'now':'')+'"></b>').join('')}</div>`
+ createIcons({icons,root:$('#objective')})
+ $('#marker').innerHTML='<kbd>E</kbd>'+(held?sockets[n]:slot!==undefined?'Pick up '+labels[slot]:actions[n]??'Stress test')
  $('#explode').classList.toggle('selected',exploded)
  $('#marker').hidden=exploded
  save()
 }
 function render(){
- viewer?.dispose()
+ viewer?.dispose();viewer=null
  app.innerHTML=`<div id="world"></div>
  <div class="shade"></div>
  <header><strong><em>///</em> RIG<span>SIM</span></strong><div class="bay">GARAGE <span>01</span></div>
- <nav>${btn('arcade','Repair rush','play')}${btn('jobs','Jobs','briefcase')}${btn('bill','Parts','cpu')}${btn('builds','Builds','layers')}${btn('lab','Simulation','activity')}${btn('sound','Toggle sound',state.sound?'volume-2':'volume-x','solo')}${btn('settings','Settings','settings','solo')}</nav></header>
+ <nav>${btn('menu','Main menu','house')}${btn('jobs','Jobs','briefcase')}${btn('bill','Parts','cpu')}${btn('builds','Builds','layers')}${btn('lab','Simulation','activity')}${btn('sound','Toggle sound',state.sound?'volume-2':'volume-x','solo')}${btn('settings','Settings','settings','solo')}</nav></header>
  <section id="objective"></section><div id="client"></div>
  <div id="partHint" hidden></div>
  <button id="marker" data-a="act" hidden></button><div id="toast" role="status"></div>
- <footer><div class="caption"><small>ACTIVE BUILD</small><button data-a="rename">${safe(b.name)} ${icon('pencil')}</button><button data-a="bill">${money(bill(b).total)} <span> / 8 parts</span></button></div>
- <div class="dock"><button id="turn" data-a="turn" hidden>↻ Turn · R</button>${btn('home','Bench','rotate-ccw')}${btn('focus','Inspect','zoom-in')}<button data-a="explode" id="explode">${icon('expand')}Explode</button>${btn('guide','Guide','book-open')}</div>
+ <footer><div class="caption"><small>ACTIVE BUILD</small><button data-a="rename">${safe(b.name)} ${icon('pencil')}</button><button data-a="bill">${money(bill(b).total)} <span> / 8 items</span></button></div>
+ <div class="dock"><button id="turn" data-a="turn" hidden>↻ Turn · R</button>${btn('home','Bench','rotate-ccw')}${btn('focus','Inspect','zoom-in')}<button data-a="explode" id="explode">${icon('expand')}Explode</button>${btn('checklist','Checklist','list-checks')}</div>
  <div class="keys"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</div><div>${icon('mouse')} Drag case to rotate · Scroll to zoom</div></div></footer>`
  refresh()
  try{viewer=start($('#world'),b,estimate(),{hud,open:click,toast,sound})}
@@ -104,8 +132,8 @@ function lab(){
 }
 function guide(){
  const [i,title,desc]=steps[b.step]||[]
- show('Assembly guide',`${btn('play','Rebuild from empty case','play','secondary')+btn('gpu','Replay GPU job','cpu','secondary')}<progress max="10" value="${b.step}"></progress>
- ${title?`<div class="item">${img(i)}<div><small>Step ${b.step+1} / 10 · ${bill(b).rows[i].name}</small><h4>${title}</h4></div></div><p>${desc}</p>${btn('next','Complete step','check','primary')}`:'<h4 class="good">Assembly checklist complete</h4>'+btn('lab','Open simulation','activity','primary')}
+ show('Hardware reference',`${btn('play','Restart assembly','rotate-ccw','secondary')}<progress max="10" value="${b.step}"></progress>
+ ${title?`<div class="item">${img(i)}<div><small>Step ${b.step+1} / 10 · ${bill(b).rows[i].name}</small><h4>${title}</h4></div></div><p>${desc}</p>${btn('next','Next page','check','primary')}`:'<h4 class="good">Reference complete</h4>'+btn('lab','Open simulation','activity','primary')}
  ${b.step?btn('back','Previous step','chevron-left','secondary'):''}
  <p>Follow your exact component manuals first. Keep AC disconnected through step 8. ${link('https://www.intel.com/content/www/us/en/gaming/resources/how-to-build-a-gaming-pc.html','Assembly reference')} · ${link('https://seasonic.com/insights/gpu-upgrading-without-replacing-the-power-supply/','GPU cabling')}</p>`)
 }
@@ -122,12 +150,16 @@ function targets(){
 }
 
 function builds(){
- show('My builds',`<p>The workbench autosaves in this browser. Save a copy before loading another rig.</p>${btn('copy','Save copy of '+safe(b.name),'save','primary')}${btn('new','New empty build','plus','secondary')}`+state.saved.map((s,i)=>`<div class="line list"><div>${safe(s.name)}<p>${money(bill(s).total)} · ${simulate(s).watts} W full load · ${s.job??0}/13 bench steps</p></div>${btn('open'+i,'Load')}${btn('delete'+i,'Delete','trash-2','solo')}</div>`).join(''))
+ show('My builds',`<p>Your builds are saved in this browser.</p>${$('#menu')?'':btn('copy','Save copy of '+safe(b.name),'save','primary')}${btn('new','New empty build','plus','secondary')}`+state.saved.map((s,i)=>`<div class="line list"><div>${safe(s.name)}<p>${money(bill(s).total)} · ${simulate(s).watts} W full load · ${s.job??0}/${complete} bench steps</p></div>${btn('open'+i,'Load')}${btn('delete'+i,'Delete','trash-2','solo')}</div>`).join(''))
 }
 function update(){modal.close();render()}
 function click(a){
  const i=Number(a.match(/\d+$/)?.[0])
- if(a==='arcade')return launch()
+ if(a==='menu')return menu()
+ if(a==='resume')return render()
+ if(a==='clear')return show('Clear current progress?',`<p>Remove the current build, its assembly progress and any active job. Saved copies and earned badges will stay.</p>${btn('discard','Clear progress','trash-2','primary')}${btn('close','Cancel','','secondary')}`)
+ if(a==='discard'){b=state.b=initial();modal.close();return menu()}
+ if(a==='checklist')return checklist()
  if(a==='jobs')return b.contract==null||modal.open?board():targets()
  if(a==='targets')return targets()
  if(a.startsWith('contract')){
@@ -140,7 +172,7 @@ function click(a){
  state.saved.push({...structuredClone(b),name:jobs[b.contract].title})
  delete b.contract;update();sound('boot');return toast('Job delivered · Build saved')
  }
- if(a==='play'||a==='gpu'){modal.close();viewer?.reset(a==='play'?0:6);return}
+ if(a==='play'){if(confirm('Restart assembly with all parts removed?')){b.step=0;modal.close();viewer?.reset(0)}return}
  if(a==='turn')return viewer?.turn()
  if(a==='act')return viewer?.act()
  if(a==='home')return viewer?.home()
@@ -152,8 +184,8 @@ function click(a){
  if(!$('#price').reportValidity()||!$('#price').value)return
  b.quotes[i+'-'+b.pick[i]]=+$('#price').value;b.owned[i]=$('#own').checked;return update()
  }
- if(a.startsWith('delete')){if(confirm('Delete this saved copy?'))state.saved.splice(i,1);return builds()}
- if(a.startsWith('open')||a==='new'){if(!state.saved.some(s=>JSON.stringify(s)===JSON.stringify(b)))state.saved.push(structuredClone(b));b=state.b=a==='new'?initial():structuredClone(state.saved[i]);return update()}
+ if(a.startsWith('delete')){if(confirm('Delete this saved copy?'))state.saved.splice(i,1);if($('#menu'))menu();return builds()}
+ if(a.startsWith('open')||a==='new'){if(JSON.stringify(b)!==JSON.stringify(initial())&&!state.saved.some(s=>JSON.stringify(s)===JSON.stringify(b)))state.saved.push(structuredClone(b));b=state.b=a==='new'?initial():structuredClone(state.saved[i]);return update()}
  switch(a){
  case 'close':modal.close();return refresh()
  case 'lab':return lab()
@@ -165,7 +197,7 @@ function click(a){
  case 'copy':state.saved.unshift(structuredClone(b));return builds()
  case 'rename':return show('Rename build','<input maxlength="24" aria-label="Name" id="name" value="'+safe(b.name)+'">'+btn('title','Save name','check','primary'))
  case 'title':b.name=$('#name').value.trim()||b.name;return update()
- case 'settings':return show('Garage settings',`<p>Point at parts to identify them. Drag the case to turn it during assembly. Press R with a part in hand to rotate it. Drag the background to orbit, scroll or pinch to zoom. Move with WASD, inspect with F and reset with R. Click the part and then its target, drag it into place or use E. Escape cancels placement. Click installed parts to edit them. Swaps reset affected progress. This is a simplified practice sequence. Use Guide for real assembly.</p>${btn('sound',state.sound?'Mute clicks':'Enable clicks','volume-2','secondary')}${btn('check','Compatibility','shield-check','secondary')+btn('lab','Workload & cooling settings','fan','secondary')}`)
+ case 'settings':return show('Garage settings',`<p>Point at parts to identify them. Drag the case to turn it during assembly. Press R with a part in hand to rotate it. Drag the background to orbit, scroll or pinch to zoom. Move with WASD, inspect with F and reset with R. Click the part and then its target, drag it into place or use E. Escape cancels placement. Click installed parts to edit them. Swaps reset affected progress. This is a simplified practice sequence. Open Checklist for the hardware reference.</p>${btn('sound',state.sound?'Mute clicks':'Enable clicks','volume-2','secondary')}${btn('check','Compatibility','shield-check','secondary')+btn('lab','Workload & cooling settings','fan','secondary')}`)
  case 'check':return show('Compatibility',`<h4>AM5 · ATX · DDR5</h4><p>Both B850 boards support Ryzen 9000 and have a primary PCIe 5.0 ×16 slot and M.2 storage. Check BIOS revision and the memory QVL. Rated DDR5-6000 requires a supported profile and is not guaranteed.</p><h4>Case clearance</h4><p>${layout(b).clearance.gpu.toFixed(1)} mm nominal spare GPU length · ${layout(b).clearance.cpu} mm spare cooler height. Verify RAM, GPU cable and panel clearance before ordering.</p><h4>Power & cooling</h4><p>Native 16-pin supply · ${simulate(b).margin} W estimated full-load headroom. ${b.pick[1]?'AMD recommends liquid cooling for best 9950X performance. Consider Eco Mode or stronger cooling.':'Check temperatures under load after assembly.'}</p>${btn('lab','Test workload','activity','primary')}`)
  case 'sound':state.sound=!state.sound;break
 
@@ -189,10 +221,4 @@ modal.oninput=e=>{
 modal.onclose=()=>{if(!modal.open){stopPreview?.();stopPreview=null}if(!modal.open&&modal.dataset.lab){delete modal.dataset.lab;render()}}
 modal.oncancel=()=>refresh()
 document.onkeydown=e=>{if(e.key==='Enter'&&$('#name')===document.activeElement)click('title')}
-function launch(){
- viewer?.dispose()
- try{viewer=arcade(app,render,sound)}
- catch(error){console.error(error);viewer=null;render()}
-}
-if(location.hash==='#arcade')launch()
-else render()
+menu()

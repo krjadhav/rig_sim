@@ -13,7 +13,6 @@ export function inspect(host,b,i,source){
  copy.visible=true
  copy.rotation.set(0,0,0)
  if(i===3){
- copy.children[0].children[1].visible=false
  center.x-=.114
  }
  if(i===0)copy.children[2].visible=false

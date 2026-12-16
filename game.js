@@ -9,8 +9,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {garage} from './garage'
 import {rig} from './viewer'
 
-export const order=[2,1,3,4,6,5,0]
-export const actions=['Mount board','Seat processor','Fit memory','Insert SSD','Mount cooler','Install PSU','Seat graphics card','Take screwdriver','Tighten upper screw','Tighten lower screw','Take power cable','Connect 16-pin','Power on','Stress test']
+import {order,tools,complete,gpuStep,labels,catalogSlot} from './assembly'
 const V=(...args)=>new T.Vector3(...args)
 export function start(el,b,s,ui){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.1,80)
@@ -35,10 +34,20 @@ export function start(el,b,s,ui){
  const rigRoot=new T.Group()
  rigRoot.position.set(.86,0,0);rigRoot.rotation.y=restYaw;scene.add(rigRoot)
  const {centers,sizes}=layout(b)
- const heights=sizes.map(([x,y,z],i)=>[1,2,3,4].includes(i)?z/2:y/2)
- heights[2]=.055;heights[0]=.633
- const bench=[[1.04,3.12],[-1.22,1.4],[-3.95,1.82],[-2.1,1.65],[-1.22,2.08],[-2.81,-.93],[-4.59,-.93]]
  const {groups,lights,fans,wires,bundle,port,rotor,modules}=rig(rigRoot,b)
+ centers[8]=centers[3].slice()
+ centers[3][0]-=.114;centers[8][0]+=.114
+ sizes[8]=sizes[3]
+ // Match the scaled chassis, including the shorter two-fan intake option.
+ const tower=groups[7].children[0]
+ const chassisPoint=(...p)=>V(...p).multiply(tower.scale).add(tower.position).toArray()
+ centers[9]=chassisPoint(2.115,b.pick[7]?.0965:.002,0)
+ centers[10]=chassisPoint(-2.117,1.25,.276)
+ sizes[9]=b.pick[7]?[.24,3.22,1.59]:[.24,4.25,1.39]
+ sizes[10]=[.24,1.39,1.39]
+ const heights=sizes.map(([x,y,z],i)=>[1,2,3,4,8].includes(i)?z/2:y/2)
+ heights[2]=.055;heights[0]=.633;heights[9]=heights[10]=.14
+ const bench=[[1.04,3.12],[-1.22,1.4],[-3.95,1.82],[-2.3,1.65],[-1.22,2.08],[-2.81,-.93],[-4.59,-.93],null,[-1.98,1.65],[4.3,.73],[3.18,3.14]]
  const room=garage(scene,b,s)
  const hemi=new T.HemisphereLight(0xfff4e6,0xb6a492,.87)
  scene.add(hemi)
@@ -62,6 +71,9 @@ export function start(el,b,s,ui){
  const marker=el.parentElement.querySelector('#marker')
  const hint=el.parentElement.querySelector('#partHint')
  const names=bill(b).rows.map(row=>row.name)
+ names[3]=names[8]='DDR5 · '+(b.pick[3]?32:16)+' GB'
+ names[9]=b.pick[7]?'2 × 160 mm':'3 × 140 mm'
+ names[10]='140 mm'
  const pressed=new Set()
  const rush=ui.rush
  const stage=()=>b.job??0
@@ -83,6 +95,9 @@ export function start(el,b,s,ui){
  renderer.setPixelRatio(Math.min(1.65,devicePixelRatio,Math.sqrt(3500000/(w*h))))
  camera.aspect=w/h
  camera.fov=T.MathUtils.radToDeg(2*Math.atan(Math.max(.316,(rush?.421:.499)/camera.aspect)))
+ if(ui.preview){
+ camera.setViewOffset(w,h,w>740?-w*.135:0,w>740?0:h*.128,w,h)
+ }
  camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.shadowMap.needsUpdate=true
  }
  home()
@@ -102,34 +117,36 @@ export function start(el,b,s,ui){
  }
  function arrange(){
  clearHint()
- const n=stage(),slot=order[n]
+ const n=stage(),slot=order[n],tool=n-tools
  held=false;drag=false;controls.enabled=true;ghost.visible=false;loose=null;travel=null
  for(const [i,g] of groups.entries()){
  rigRoot.add(g);g.visible=i===7||order.indexOf(i)<n
  g.rotation.set(0,0,0);g.position.set(0,0,0)
- if(exploded)g.position.set(...[[0,-.5,2],[-.5,1,1],[0,0,0],[1,0,1],[1,-.2,2],[0,0,1],[-1,1,3],[0,0,-1]][i])
+ if(exploded)g.position.set(...[[0,-.5,2],[-.5,1,1],[0,0,0],[1,0,1],[1,-.2,2],[0,0,1],[-1,1,3],[0,0,-1],[1.4,0,1],[1.5,0,0],[-1.5,0,0]][i])
  }
- bundle.visible=n>=6&&!exploded
- for(const wire of wires)wire.visible=n>=12&&!exploded
- room.pad.visible=n<7;room.cradle.visible=n<7
+ bundle.visible=n>order.indexOf(5)&&!exploded
+ for(const wire of wires)wire.visible=n>=complete-1&&!exploded
+ room.pad.visible=n<tools;room.cradle.visible=n<tools
  room.driver.position.copy(driverHome)
  room.driver.rotation.set(0,.93,0)
- if(n===8||n===9){
- room.driver.position.copy(toWorld([-2.16,n===8?-.185:-.416,1.14])).add(tip).add(V(0,0,.1))
+ if(tool===1||tool===2){
+ room.driver.position.copy(toWorld([-2.16,tool===1?-.185:-.416,1.14])).add(tip).add(V(0,0,.1))
  room.driver.quaternion.copy(angle)
  }
  room.lead.position.set(0,0,0)
  for(const wire of wires)wire.position.set(...port)
- if(n===11){
+ if(tool===4){
  for(const wire of wires){wire.visible=true;wire.position.z=port[2]+.42}
  }
- room.lead.visible=n<=10
- dots.forEach((m,i)=>m.visible=n>8+i)
- power.intensity=n===13?8:0;room.monitor(n===13)
+ room.lead.visible=tool<=3
+ dots.forEach((m,i)=>m.visible=tool>1+i)
+ for(const light of lights)light.visible=n===complete
+ power.intensity=n===complete?8:0;room.monitor(n===complete)
  for(const i of order.slice(n)){
  const g=groups[i], [x,z]=bench[i]
  scene.add(g);g.visible=true
- g.rotation.set(i===0?-1.35:[1,2,3,4].includes(i)?-Math.PI/2:0,0,0)
+ g.rotation.set(i===0?-1.35:[1,2,3,4,8].includes(i)?-Math.PI/2:0,0,0)
+ if(i>=9)g.rotation.set(-Math.PI/2,0,Math.PI/2,"ZXY")
  const center=V(x,-2.46+heights[i],z)
  g.position.copy(center).sub(V(...centers[i]).applyQuaternion(g.quaternion))
  if(i===slot)source=center
@@ -140,10 +157,10 @@ export function start(el,b,s,ui){
  ghost.position.set(...centers[slot])
  ghost.scale.set(...sizes[slot].map(n=>Math.max(n,.105)))
  }else{
- source=[driverHome,toWorld([-2.16,-.185,1.14]),toWorld([-2.16,-.416,1.14]),V(6,-2.15,1.3),toWorld(port),toWorld([1.94,2.38,.82]),room.stand.localToWorld(V(0,-1.98,.41))][n-7]
+ source=[driverHome,toWorld([-2.16,-.185,1.14]),toWorld([-2.16,-.416,1.14]),V(6,-2.15,.65),toWorld(port),toWorld([1.94,2.38,.82]),room.stand.localToWorld(V(0,-1.98,.41))][tool]
  }
  renderer.shadowMap.needsUpdate=true
- if(!rush)ui.hud(n,held,exploded)
+ if(!rush&&!ui.preview)ui.hud(n,held,exploded)
  }
  arrange()
  function project(v){
@@ -154,7 +171,7 @@ export function start(el,b,s,ui){
  if(exploded||rigRoot.rotation.y!==restYaw){
  rigRoot.rotation.y=restYaw;exploded=false;arrange()
  }
- held=true;room.cradle.visible=stage()<6;ghost.visible=true;renderer.shadowMap.needsUpdate=true
+ held=true;room.cradle.visible=stage()<gpuStep;ghost.visible=true;renderer.shadowMap.needsUpdate=true
  loose.rotation.copy(rigRoot.rotation)
  clearHint()
  move(destination.clone().add(V(-2.25,.18,2.15)))
@@ -172,16 +189,16 @@ export function start(el,b,s,ui){
  }
  function advance(){
  b.job=stage()+1
- ui.sound(stage()===13?'boot':'snap')
+ ui.sound(stage()===complete?'boot':'snap')
  arrange()
  }
  function act(){
  if(travel||disposed||rush)return
  if(exploded){exploded=false;arrange();return}
- if(stage()===13)return ui.open('lab')
+ if(stage()===complete)return ui.open('lab')
  if(!loose){
- if(stage()===12)return advance()
- travel={tool:stage(),start:performance.now(),origin:room.driver.quaternion.clone()}
+ if(stage()===complete-1)return advance()
+ travel={tool:stage()-tools,start:performance.now(),origin:room.driver.quaternion.clone()}
  ui.sound('lift')
  return
  }
@@ -194,12 +211,12 @@ export function start(el,b,s,ui){
  const obj=hit(e)
  if(!obj)return clearHint()
  const {slot,action}=obj.userData
- const label=slots[slot]??{driver:'Screwdriver',cable:'16-pin power cable',lab:'Monitor'}[action]
+ const label=(slot>=8||slot===3?labels[slot]:slots[slot])??{driver:'Screwdriver',cable:'16-pin power cable',lab:'Monitor'}[action]
  if(!label)return clearHint()
  const step=order.indexOf(slot)
- const help=exploded?'Click to inspect':obj===loose?'Click to pick up · Drag to fit':slot===7&&(stage()<7||stage()>=12)?'Drag to rotate · Click to inspect':
+ const help=exploded?'Click to inspect':obj===loose?'Click to pick up · Drag to fit':slot===7&&(stage()<tools||stage()>=complete-1)?'Drag to rotate · Click to inspect':
  step>=stage()?'Step '+(step+1)+' · Click to inspect':slot!=null?'Click to inspect':
- action==='lab'?'Open simulation':action==='driver'?'Step 8':'Step 11'
+ action==='lab'?'Open simulation':'Step '+(tools+(action==='driver'?1:4))
  hint.textContent=label+(names[slot]?' · '+names[slot]:'')+'\n'+help
  hint.hidden=false
  hint.style.left=Math.max(8,Math.min(e.clientX+18,canvas.clientWidth-hint.offsetWidth-8))+'px'
@@ -224,7 +241,7 @@ export function start(el,b,s,ui){
  if(e.button!==0||travel)return
  clearHint()
  down={x:e.clientX,y:e.clientY,hit:hit(e)}
- if(!rush&&!held&&!exploded&&down.hit===groups[7]&&(stage()<7||stage()>=12)){
+ if(!rush&&!held&&!exploded&&down.hit===groups[7]&&(stage()<tools||stage()>=complete-1)){
  down.yaw=rigRoot.rotation.y
  controls.enabled=false
  canvas.setPointerCapture(e.pointerId)
@@ -240,7 +257,7 @@ export function start(el,b,s,ui){
  canvas.onpointermove=e=>{
  if(down?.yaw!=null){
  rigRoot.rotation.y=down.yaw+(e.clientX-down.x)*.012
- if(stage()===12)source=toWorld([1.94,2.38,.82])
+ if(stage()===complete-1)source=toWorld([1.94,2.38,.82])
  renderer.shadowMap.needsUpdate=true
  return
  }
@@ -260,18 +277,18 @@ export function start(el,b,s,ui){
  return
  }
  if(moved)return
- if(rush){ui.select(obj?.userData.slot);return}
+ if(rush){ui.select(catalogSlot(obj?.userData.slot));return}
  const a=obj?.userData.action
  if(held&&near(e,destination,100))return act()
  if(held)return
- if((!obj||!loose)&&near(e,source,38)||a==='driver'&&stage()===7||a==='cable'&&stage()===10)return act()
+ if((!obj||!loose)&&near(e,source,38)||a==='driver'&&stage()===tools||a==='cable'&&stage()===tools+3)return act()
  if(a==='lab')ui.open(a)
- else if(obj?.userData.slot!==undefined)ui.open('part'+obj.userData.slot)
+ else if(obj?.userData.slot!==undefined)ui.open('part'+catalogSlot(obj.userData.slot))
  else if(a)ui.toast('Follow the current objective first')
  }
  canvas.onpointercancel=()=>{down=null;arrange()}
  function key(e){
- if(rush||document.querySelector('dialog').open)return
+ if(ui.preview||rush||document.querySelector('dialog').open)return
  if(e.type==='keyup')return pressed.delete(e.code)
  if(e.repeat)return
  if(e.code==='KeyE')act()
@@ -293,26 +310,26 @@ export function start(el,b,s,ui){
  camera.position.z=T.MathUtils.clamp(camera.position.z+dz*dt*5,3.4,16)
  }
  const changed=controls.update()
- const interval=stage()===13?30:held?45:500
+ const interval=stage()===complete?30:held?45:500
  if(!changed&&!travel&&!drag&&!renderer.shadowMap.needsUpdate&&t-lastPaint<interval)return
  lastPaint=t
  if(travel){
  const k=Math.min(1,Math.max(0,(t-travel.start)/430))
  const ease=k*k*(3-2*k)
  switch(travel.tool){
- case 7:
+ case 0:
  room.driver.position.lerpVectors(driverHome,toWorld([-2.16,-.185,1.14]).add(tip),ease)
  room.driver.position.y+=Math.sin(k*Math.PI)*1.2
  room.driver.quaternion.slerpQuaternions(travel.origin,angle,ease)
  break
- case 8:case 9:
+ case 1:case 2:
  room.driver.quaternion.copy(angle);room.driver.rotateX(k*Math.PI*4)
  room.driver.position.copy(source).add(tip).add(V(0,0,.1*(1-k)))
  break
- case 10:
+ case 3:
  room.lead.position.set(-3*ease,1.6*ease,.7*ease)
  break
- case 11:
+ case 4:
  for(const wire of wires)wire.position.z=port[2]+.42*(1-ease)
  break
  default:
@@ -357,10 +374,11 @@ export function start(el,b,s,ui){
  ui.anchors(Object.fromEntries(Object.entries(anchors).map(([k,v])=>[k,project(toWorld(v))])))
  pass.render();return
  }
- if(stage()===13){rotor.rotation.y=t*.008;for(const fan of fans)fan.rotation.z=t*.004}
- for(const l of lights)l.material.opacity=.21+.05*Math.sin(t*.002)
+ if(stage()===complete){rotor.rotation.y=t*.008;for(const fan of fans)fan.rotation.z=t*.004}
+ for(const l of lights)if(l.isSprite)l.material.opacity=.21+.05*Math.sin(t*.002)
  ghost.material.opacity=.28+.12*Math.sin(t*.006)
  wires[0].userData.flex()
+ if(ui.preview){pass.render();return}
  marker.hidden=!!travel||exploded
  const pos=project(held?destination:source)
  const mx=marker.offsetWidth/2+10

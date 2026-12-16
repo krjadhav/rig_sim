@@ -21,7 +21,7 @@ function print(parent,str,x,y,z,width){
 export function rig(scene,b){
  const lights=[],fans=[],modules=[]
  const {centers,sizes}=layout(b)
- const groups=b.pick.map((_,idx)=>{
+ const groups=Array.from({length:11},(_,idx)=>{
  const group=new T.Group();group.userData.slot=idx;scene.add(group)
  return group
  })
@@ -31,9 +31,9 @@ export function rig(scene,b){
  chassis(tower,variant)
  const frame=new T.Box3().setFromObject(tower,true)
  for(let j=0;j<3-variant;j++){
- fan(tower,2.115,variant?.909-j*1.625:1.426-j*1.424,0,variant?.752:.654,!variant,fans,lights)
+ fan(bodies[9],2.115,variant?.909-j*1.625:1.426-j*1.424,0,variant?.752:.654,!variant,fans,lights)
  }
- fan(tower,-2.117,1.25,.276,.653,false,fans,lights)
+ fan(bodies[10],-2.117,1.25,.276,.653,false,fans,lights)
  // PSU tunnel with ventilation above the drive cage.
  block(tower,0x202124,.807,-1.739,1.046,2.708,.897,.081,.027)
  block(tower,0x202124,-1.364,-1.358,1.046,1.659,.145,.081,.017)
@@ -42,6 +42,10 @@ export function rig(scene,b){
  for(let i=0;i<27;i++)block(tower,0x090a0b,.24+i*.064,-1.253,.091,.033,.009,1.42)
  print(tower,variant?'LIAN LI':'MONTECH',1.539,-1.937,1.092,.743)
  fit(tower,centers[7],sizes[7],frame)
+ for(const i of [9,10]){
+ bodies[i].scale.copy(tower.scale)
+ bodies[i].position.copy(tower.position)
+ }
  board(bodies[2],b.pick[2])
  const bundle=new T.Group();bodies[2].add(bundle);loom(bundle);batch(bundle)
  // Size the PCB substrate independently of IO, cable and socket protrusions.
@@ -52,7 +56,7 @@ export function rig(scene,b){
  print(cpu,'RYZEN',0,0,.023,.273)
  fit(cpu,centers[1],sizes[1])
  for(const offset of [-.114,.114]){
- const stick=new T.Group();bodies[3].add(stick);modules.push(stick)
+ const stick=new T.Group();bodies[offset<0?3:8].add(stick);modules.push(stick)
  const [w,h,d]=sizes[3]
  block(stick,0x212226,0,0,0,w,h,d,.011)
  for(let k=0;k<22;k++)block(stick,0x454548,0,-.611+.058*k,d/2-.007,w-.003,.013,.014)

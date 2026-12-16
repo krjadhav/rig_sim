@@ -1,3 +1,4 @@
+import {complete} from './assembly.js'
 import {start} from './game'
 import {initial,simulate} from './engine'
 import {calls,startShift,challenge,play,tick} from './rush'
@@ -10,7 +11,7 @@ const names=['GPU','CPU','Board','RAM','SSD','PSU','Cooler','Case']
 const winner=()=>Number(localStorage.getItem('rush-best')||0)
 const pad=n=>String(n).padStart(2,'0')
 export function arcade(app,exit,sound){
- const b=initial();b.job=13
+ const b=initial();b.job=complete
  const r={phase:'intro',fan:75}
  let frame,last,lastHUD=0,view,paused,anchors={},pointer,notice,noticeUntil,selected=false
  app.innerHTML=`<div id="world"></div><div class="shade"></div>

@@ -149,7 +149,7 @@ export function garage(scene,b,results){
  }
  monitor(false)
  // Driver, bit rack, loose fasteners and coiled power lead.
- const driver=new T.Group();scene.add(driver);driver.position.set(4.56,-2.31,2.24);driver.rotation.y=.93
+ const driver=new T.Group();scene.add(driver);driver.position.set(5.54,-2.31,3.04);driver.rotation.y=.93
  driver.userData.action='driver'
  function rod(parent,x,y,z,r,length,color){
  const o=new T.Mesh(new T.CylinderGeometry(r,r,length,24),new T.MeshStandardMaterial({color,roughness:.34,metalness:.55}))
@@ -157,20 +157,20 @@ export function garage(scene,b,results){
  }
  rod(driver,0,0,0,.035,2.8,metal);rod(driver,.73,0,0,.157,1.43,orange)
  for(let i=0;i<8;i++)rod(driver,.21+.15*i,0,0,.162,.11,graphite)
- shade(4.55,2.25,1.3,3).rotation.z=-.63
- block(scene,graphite,5.3,-2.37,-.8,1.8,.18,.68,.04)
- for(let j=0;j<10;j++)rod(scene,4.55+j*.165,-2.16,-.8,.055,.38,metal).rotation.z=0
+ shade(5.54,3.04,1.3,3).rotation.z=-.63
+ block(scene,graphite,5.6,-2.37,-1.62,1.8,.18,.68,.04)
+ for(let j=0;j<10;j++)rod(scene,4.85+j*.165,-2.16,-1.62,.055,.38,metal).rotation.z=0
  for(let j=0;j<5;j++){
- const x=3.15+Math.sin(j*3)*.5,z=2.1+j*.23
+ const x=3.04+Math.sin(j*3)*.3,z=1.07+j*.18
  rod(scene,x,-2.39,z,.035,.22,metal);rod(scene,x+.1,-2.39,z,.072,.05,metal)
  }
  const lead=new T.Group();scene.add(lead);lead.userData.action='cable'
  for(let j=0;j<4;j++){
  const o=new T.Mesh(new T.TorusGeometry(.74+j*.08,.054,8,48),new T.MeshStandardMaterial({color:0x16171b}))
- lead.add(o);o.position.set(5.88,-2.4,1.4);o.rotation.x=-Math.PI/2;o.castShadow=true
+ lead.add(o);o.position.set(6.18,-2.4,.59);o.rotation.x=-Math.PI/2;o.castShadow=true
  }
- block(lead,graphite,5.12,-2.3,1.3,.48,.31,.48,.04)
- for(let j=0;j<6;j++)block(lead,metal,4.93+j*.074,-2.31,1.55,.042,.16,.03)
+ block(lead,graphite,5.42,-2.3,.49,.48,.31,.48,.04)
+ for(let j=0;j<6;j++)block(lead,metal,5.23+j*.074,-2.31,.74,.042,.16,.03)
  const cradle=new T.Group();scene.add(cradle);cradle.position.set(1.04,-2.456,3.12)
  for(const x of [-.926,.926]){
  block(cradle,graphite,x,.053,0,.28,.104,.94,.026)

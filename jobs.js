@@ -1,3 +1,4 @@
+import {complete} from './assembly.js'
 import {simulate,parts} from './engine.js'
 export const jobs=[
  {title:'The edit suite',brief:'A video editor already has the RTX card. Keep the rest of the machine under ₹1.5 lakh and leave room for long editing sessions.',budget:150000,load:4,ambient:30,noise:41},
@@ -9,7 +10,7 @@ export function evaluate(b,j,fan){
  // Score on catalog prices so editing a quote or ownership cannot bypass the budget.
  const cost=b.pick.reduce((sum,k,i)=>sum+(i?parts[i][k][2]:0),0)
  return [
- ['Power on the assembled rig',b.job===13],
+ ['Power on the assembled rig',b.job===complete],
  ['₹'+cost.toLocaleString('en-IN')+' / ₹'+job.budget.toLocaleString('en-IN'),cost<=job.budget],
  ...(job.cpu?[['16 CPU cores',!!b.pick[1]]]:[]),
  ...(job.ram?[['64 GB RAM',!!b.pick[3]],['2 TB SSD',!!b.pick[4]]]:[]),

@@ -110,6 +110,7 @@ export function fan(parent,x,y,z,r,lit,fans,lights){
  })
  for(const side of [-1,1]){
  const halo=panel(mount,map,0,0,.13*side,r*2.46,r*2.46)
+ lights.push(halo)
  if(side<0)halo.rotation.y=Math.PI
  }
  lights.push(glow(mount,0x4b99ff,0,0,.18,2,.19))
