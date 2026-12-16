@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {block,texture,panel,glow} from './garage'
 import {batch,cylinder,cable} from './hardware'
+import {cycle,plant} from './cycles'
 import {carts} from './motion'
 
 const dark=0x21262a,iron=0x42484b,steel=0x999fa1,red=0xb6311d,amber=0xf39221
@@ -20,7 +21,7 @@ function concrete(){
  const map=texture(1024,1024,(c,w,h)=>{
   let seed=171
   const random=()=>((seed=seed*16807%2147483647)/2147483647)
-  c.fillStyle='#888582';c.fillRect(0,0,w,h)
+  c.fillStyle='#aaa6a4';c.fillRect(0,0,w,h)
   // Layer fine aggregate over broad, softly blended variations in the slab.
   for(let i=0;i<620;i++){
    const x=random()*w,y=random()*h,g=c.createRadialGradient(x,y,0,x,y,random()*85+4)
@@ -35,36 +36,92 @@ function concrete(){
   }
   c.putImageData(pixels,0,0)
   for(let i=0;i<5;i++){
-   c.strokeStyle='#24292377';c.lineWidth=3;c.strokeRect(i*256,0,256,h)
+   c.strokeStyle='#24292344';c.lineWidth=1;c.strokeRect(i*256,0,256,h)
    c.strokeRect(0,i*256,w,256)
   }
  })
  map.wrapS=map.wrapT=T.RepeatWrapping
  return map
 }
+// Long emitters and their soft spill are separate meshes so the material
+// remains legible at a distance without one dynamic light per strip.
+function strip(p,x,y,z,w,color,depth=1.8){
+ const t=texture(128,64,(c,w,h)=>{
+  const g=c.createLinearGradient(0,0,0,h)
+  g.addColorStop(0,'#ffffff00');g.addColorStop(.45,'#ffffff58')
+  g.addColorStop(.5,'#ffffffef');g.addColorStop(.55,'#ffffff58');g.addColorStop(1,'#ffffff00')
+  c.fillStyle=g;c.fillRect(0,0,w,h)
+ })
+ const halo=panel(p,t,x,y,z,w,depth,.8)
+ halo.material.color.setHex(color);halo.material.blending=T.AdditiveBlending
+ block(p,new T.MeshBasicMaterial({color}),x,y,z+.025,w,.066,.08)
+ return halo
+}
 function shell(p){
  const cement=concrete()
- const deck=new T.MeshStandardMaterial({map:cement,bumpMap:cement,bumpScale:.05,roughness:.78})
- block(p,deck,0,-10,17,36,.25,52)
+ const deck=new T.MeshStandardMaterial({map:cement,bumpMap:cement,bumpScale:.034,roughness:.33,metalness:.22})
+ block(p,deck,0,-10,17,65,.25,52)
+ // Approximate reflections of the ceiling LED strips by projecting mirrored
+ // light positions onto the brushed floor, perturbed by aggregate texture.
+ deck.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 floorPosition;\n'+shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n floorPosition=(modelMatrix*vec4(transformed,1.)).xyz;')
+  shader.fragmentShader='varying vec3 floorPosition;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 eye=cameraPosition-floorPosition;
+   vec2 hit=floorPosition.xz-eye.xz*23.9/max(1.,eye.y);
+   hit+=vec2(texture2D(map,vMapUv).r-.37,texture2D(map,vMapUv.yx).g-.37)*4.;
+   vec2 d=abs(vec2(abs(hit.x)-19.,mod(hit.y-2.,16.)-8.));
+   float sheen=exp(-.35*pow(max(0.,d.x-4.),2.)-.35*d.y*d.y);
+   outgoingLight+=vec3(.33,.27,.2)*sheen;
+   // Mirror the four cabinet underlights as soft streaks in the wax.
+   vec2 strip=floorPosition.xz-eye.xz*.32/max(1.,eye.y);
+   float along=max(abs(abs(strip.x)-22.)-5.3,0.);
+   float nearZ=abs(strip.y-28.5),farZ=abs(strip.y-10.5);
+   vec3 tint=strip.x<0.?vec3(.03,.88,.9):vec3(.5,.27,1.);
+   if(farZ<nearZ&&strip.x>0.)tint=vec3(1.,.39,.1);
+   outgoingLight+=tint*.68*exp(-along*along*2.-min(nearZ,farZ)*1.65);
+   #include <opaque_fragment>
+  `)
+ }
  const shade=texture(128,128,c=>{
   const g=c.createRadialGradient(64,64,18,64,64,64)
   g.addColorStop(0,'#080604dc');g.addColorStop(1,'#08060400')
   c.fillStyle=g;c.fillRect(0,0,128,128)
  })
- for(const [x,z,w,d] of [...carts.map(([x,z])=>[x,z,11,8]),[-15.6,11,9,17],[15.6,28.5,9,17],[0,3,36,10]]){
+ for(const [x,z,w,d] of [...carts.map(([x,z])=>[x,z,11,8]),[-29.6,17,9,17],[29.6,17,9,17],[-22,8,18,10],[22,8,18,10],[-22,26,18,10],[22,26,18,10],[0,3,36,10]]){
   panel(p,shade,x,-9.83,z,w,d).rotation.x=-Math.PI/2
  }
- const wall=new T.MeshStandardMaterial({color:0xaaa7a2,map:cement,roughness:.95})
- block(p,wall,0,2,-7.5,36,25,.3)
- block(p,wall,0,2,42,36,25,.3)
- block(p,iron,0,14.7,17,36,.4,52)
+ const wall=new T.MeshStandardMaterial({color:0xfff5df,map:cement,roughness:.95})
+ block(p,wall,0,2,-7.5,65,25,.3)
+ block(p,wall,0,2,42,65,25,.3)
+ block(p,0xe3d9ce,0,14.7,17,65,.4,52)
  const sky=new T.MeshBasicMaterial({color:0xfff3d5})
  const floor=new T.MeshBasicMaterial({color:0xffcf83,transparent:true,opacity:.16,depthWrite:false})
  for(const sign of [-1,1]){
-  const x=sign*17.85
+  const x=sign*31.85
+  const hue=sign===1?0xaa5bff:0x1cefff
+  const display=group(p,sign*21.7,6.95,-6.64)
+  block(display,dark,0,0,0,18.85,11.94,.46,.16)
+  for(let j=-5;j<=5;j++)block(display,iron,0,j,.26,18.2,.032,.045)
+  for(const dx of [-5,5])block(display,steel,dx-sign*.8,-4.46,.86,1.39,.19,1.2)
+  strip(display,0,5.76,.43,18.4,hue)
+  strip(display,0,-5.76,.43,18.4,hue)
+  cycle(display,-sign*.8,-1.27,1.12,hue,sign===1)
+  batch(display)
+  // A lit service shelf above the component wall and an overhead racetrack.
+  strip(p,sign*22,.41,-6.64,19,hue,3)
+  strip(p,sign*8,9.74,16.22,15.5,hue,1.02)
+  const spill=new T.PointLight(hue,115,33,1.7)
+  spill.position.set(22*sign,8,-1.2);p.add(spill)
+  const ceiling=block(p,new T.MeshBasicMaterial({color:hue}),sign*30.92,13.9,17,.12,.16,49)
+  ceiling.castShadow=false
+  plant(p,sign*14.42,-9.875,38.67,1.4)
+  plant(p,sign*30,-9.875,37.5,1.34)
+  plant(p,sign*14.4,-9.875,3.05,1.44)
+  // Slatted oak wall beneath the bicycle mounts.
+  for(let i=0;i<38;i++)block(p,i%3?0xb78254:0x9d6d4c,sign*(12.5+i*.5),-4.74,-6.65,.43,10,.36)
   block(p,wall,x,2,17,.3,25,50)
-  block(p,0x384449,x-sign*.17,-6,17,.1,8,50)
-  block(p,amber,x-sign*.21,-2,17,.1,.24,50)
+  block(p,0x43464f,x-sign*.17,-6,17,.1,8,50)
+  block(p,new T.MeshBasicMaterial({color:hue}),x-sign*.21,-2,17,.1,.24,50)
   block(p,dark,x-sign*.25,-9.35,17,.3,1,50)
   for(const z of [4,16,28,40]){
    block(p,iron,x-sign*.35,2,z,.55,24,.54)
@@ -79,21 +136,44 @@ function shell(p){
    glow(p,0xffebc3,x-sign*.8,7.3,z,14,.13)
    if(sign<0)for(let k=0;k<5;k++){
     const pane=new T.Mesh(new T.PlaneGeometry(8,1.6),floor)
-    p.add(pane);pane.rotation.x=-Math.PI/2;pane.position.set(-8,-9.85,z+k*1.8-4)
+    p.add(pane);pane.rotation.x=-Math.PI/2;pane.position.set(-26,-9.85,z+k*1.8-4)
     pane.rotation.z=.16
    }
   }
-  for(const z of [10,22,34]){
-   block(p,dark,sign*7,12.2,z,7,.4,.67)
-   block(p,sky,sign*7,11.98,z,6.75,.06,.5)
-   glow(p,0xffedca,sign*7,11.9,z,3,.18).scale.x=9
+  for(const z of [-3,10,26,38]){
+   for(const dx of [7,19]){
+    if(dx===7&&z<=10)continue
+    const h=dx===19?14.14:13.98
+    block(p,steel,sign*dx,h,z,9.42,.34,1.34,.14)
+    block(p,sky,sign*dx,h-.19,z,9.16,.1,1.12)
+    glow(p,0xffedca,sign*dx,h-.32,z,3,.32).scale.x=11
+   }
   }
-  for(const z of [11,19,27,35])block(p,0xd89c36,sign*5.65,-9.86,z,.11,.018,7.75)
+  // Tall storage cabinets flank the roller door.
+  const bank=group(p,sign*22,-9.87,40.1)
+  bank.rotation.y=Math.PI
+  for(let i=-2;i<=2;i++){
+   const dx=i*3
+   block(bank,iron,dx,8,0,2.99,16,3.2,.08)
+   block(bank,dark,dx,8,1.62,2.88,15.66,.11,.04)
+   block(bank,steel,dx-1.12,7.75,1.77,.098,1.68,.17,.04)
+   for(const h of [2,13])for(let j=0;j<5;j++)block(bank,iron,dx,h+.18*j,1.69,1.85,.076,.023)
+   stencil(bank,'0'+(i+3),dx,11,1.7,1.86)
+  }
+  strip(bank,0,.24,1.74,14.9,hue)
+  strip(bank,0,15.86,1.74,14.9,hue)
+  batch(bank)
  }
- for(const z of [4,16,28,40]){
-  block(p,iron,0,13.7,z,36,1,.46)
-  block(p,dark,0,13.2,z,36,.11,.94)
+ for(const z of [4,16,32,40]){
+  block(p,iron,0,13.7,z,64,1,.46)
+  block(p,dark,0,13.2,z,64,.11,.94)
  }
+ // Under-cabinet lighting spills onto the polished floor.
+ strip(p,0,-9.55,4.37,22.72,0x10edff,1.4)
+ const spill=strip(p,0,-9.85,4.5,22.7,0x11ecff,6)
+ spill.rotation.x=-Math.PI/2
+ const kick=new T.PointLight(0x19daff,20,10,1.56)
+ kick.position.set(0,-9,5.6);p.add(kick)
  // Insulated sectional door, rubber seals, rollers and ceiling tracks.
  const door=group(p,0,-9.87,41.6)
  door.rotation.y=Math.PI
@@ -112,11 +192,6 @@ function shell(p){
  }
  block(door,dark,0,2.2,.46,2.32,.24,.43,.08)
  stencil(door,'BAY  01',0,8.7,.46,10)
- for(let i=-6;i<=6;i++)block(p,i%2?amber:dark,i*1.72,-9.85,40.4,1.73,.03,.57)
- for(const x of [-14,14]){
-  block(p,amber,x,-6.8,39,1,6,1,.22)
-  for(const y of [-5,-6])block(p,dark,x,y,39,1.02,.45,1.02,.08)
- }
  batch(door)
  // A high fascia above the workstation hides the edge of the lower roof.
  block(p,dark,0,10,15.9,32,1,.45)
@@ -126,7 +201,7 @@ function shell(p){
  stencil(p,'ASSEMBLY   /   01',0,7.59,-6.24,11)
 }
 function rack(p,side,z){
- const rack=group(p,side*15.6,-9.87,z)
+ const rack=group(p,side*29.6,-9.87,z)
  rack.rotation.y=-side*Math.PI/2
  for(const x of [-4.66,0,4.66])for(const d of [-1.58,1.58]){
   block(rack,dark,x,6.2,d,.19,12.4,.19)
@@ -170,6 +245,7 @@ function trolley(p,x,z,objects,drawers){
  }
  block(t,paint,0,4.32,0,6,6.25,3.8,.14)
  block(t,dark,0,4.33,1.89,5.7,5.8,.11)
+ strip(t,0,7.2,2.12,5.9,x<0?0x36d7fe:0xb278ff,.4)
  block(t,dark,0,7.49,0,6.24,.26,4,.07)
  block(t,0x414242,0,7.64,0,6,.05,3.75)
  for(let i=0;i<5;i++){
@@ -230,7 +306,7 @@ function kit(p,objects){
 export function workshop(scene){
  const root=group(scene,0,0,0),objects=[],drawers=[]
  shell(root)
- rack(root,-1,11);rack(root,1,28.5)
+ rack(root,-1,17);rack(root,1,17)
  for(const [x,z] of carts)trolley(root,x,z,objects,drawers)
  kit(root,objects)
  const fill=new T.PointLight(0xffecd1,68,38,1.45)

@@ -25,10 +25,27 @@ test('carts, shelving and side walls block passage but allow sliding',()=>{
  walk(p,0,1,1,1)
  assert.equal(p.z,25)
  assert.ok(p.x>-11)
- Object.assign(p,{x:10,z:28})
+ Object.assign(p,{x:25,z:17})
  for(let i=0;i<10;i++)walk(p,0,0,1,1)
- assert.equal(p.x,12)
- p.z=37
+ assert.equal(p.x,26)
+ p.z=34
  for(let i=0;i<10;i++)walk(p,0,0,1,1)
- assert.equal(p.x,15.8)
+ assert.equal(p.x,30)
+})
+
+test('the entrance aisle and both inner lanes reach each component station',()=>{
+ for(const side of [-1,1]){
+  const p={x:0,z:34}
+  for(let i=0;i<22;i++)walk(p,0,0,side,1)
+  assert.equal(p.x,side*22)
+  for(let i=0;i<8;i++)walk(p,0,1,0,1)
+  assert.equal(p.z,30)
+  for(let i=0;i<6;i++)walk(p,0,0,-side,1)
+  for(let i=0;i<15;i++)walk(p,0,1,0,1)
+  assert.equal(p.z,15)
+  for(let i=0;i<6;i++)walk(p,0,0,side,1)
+  assert.equal(p.x,side*22)
+  for(let i=0;i<6;i++)walk(p,0,1,0,1)
+  assert.equal(p.z,12)
+ }
 })
