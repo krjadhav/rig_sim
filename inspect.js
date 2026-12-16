@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {layout} from './dimensions'
+import {annotations} from './annotations'
 
 // Use the actual bench geometry. Only the inspection camera, frame and
 // environment are local to this view. Do not dispose shared part geometry.
@@ -36,7 +37,9 @@ export function inspect(host,b,i,source){
  const light=new T.DirectionalLight(0xfff3e3,2.25)
  light.position.set(x,y,z);scene.add(light)
  }
- function paint(){renderer.render(scene,camera)}
+ const labels=annotations(host,camera)
+ labels.show(copy,i)
+ function paint(){renderer.render(scene,camera);labels.update()}
  function reset(){
  camera.position.set(...(i===0?[-.84,-1.25,.73]:[.51,.27,1])).setLength(diagonal*(i===0?1.54:1.89)/Math.min(1,camera.aspect))
  controls.update();paint()
@@ -55,7 +58,7 @@ export function inspect(host,b,i,source){
  controls.addEventListener('change',paint)
  resize()
  return ()=>{
- observer.disconnect();controls.dispose();frame.dispose()
+ labels.dispose();observer.disconnect();controls.dispose();frame.dispose()
  renderer.dispose();renderer.forceContextLoss()
  }
 }

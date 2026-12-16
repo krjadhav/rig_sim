@@ -162,7 +162,35 @@ export function board(p,variant){
  for(let i=0;i<9;i++)block(p,black,.55,-.95+i*.043,-.603,.435,.016,.018).rotation.z=-.33
  block(p,black,.795,1.138,-.677,.181,.572,.316)
  block(p,0x161719,-1.49,1.97,-.62,.4,.166,.33)
- block(p,0x777777,-.77,1,-.76,.711,.729,.124,.012)
+ // AM5 contact bed, steel retention frame, hinge and lever.
+ block(p,black,-.778,1,-.775,.729,.717,.103,.013)
+ block(p,0xb99053,-.778,1,-.714,.451,.394,.016)
+ for(let j=0;j<21;j++){
+ block(p,0x685634,-.983+.0205*j,1,-.705,.004,.387,.002)
+ block(p,0x685634,-.778,.816+.0184*j,-.705,.442,.004,.002)
+ }
+ for(const sign of [-1,1]){
+ block(p,alloy,-.778+sign*.299,1,-.695,.079,.572,.061,.009)
+ block(p,alloy,-.778,1+sign*.266,-.695,.663,.074,.061,.008)
+ }
+ cylinder(p,alloy,-.778,1.321,-.688,.036,.515,'x')
+ cylinder(p,alloy,-.396,1,-.66,.015,.651,'y')
+ // Four SATA data ports and the keyed M.2 edge socket.
+ for(const x of [.507,.731])for(const y of [-.23,-.046]){
+ block(p,black,x,y,-.749,.205,.162,.17,.012)
+ block(p,0x070a0e,x,y,-.66,.17,.089,.012)
+ block(p,0xcd9c5c,x,y,-.652,.114,.012,.01)
+ block(p,0xcd9c5c,x+.055,y+.014,-.652,.01,.027,.01)
+ }
+ block(p,black,-.105,.03,-.784,.074,.258,.091)
+ for(let i=0;i<13;i++)block(p,0xac8243,-.151,-.075+i*.017,-.774,.03,.009,.01)
+ // Rear USB receptacles face out of the case.
+ for(let i=0;i<5;i++){
+ const y=.486+i*.253
+ block(p,alloy,-2.08,y,-.614,.127,.208,.336,.008)
+ block(p,0x090a0c,-2.149,y,-.614,.016,.133,.271)
+ block(p,i<3?0x287ab2:0x474749,-2.162,y-.021,-.614,.026,.033,.224)
+ }
  const title=texture(512,96,c=>{
  c.fillStyle='#d9dbdc';c.font='bold italic 62px Arial';c.fillText(variant?'MAG B850':'B850 GAMING',12,72)
  })
