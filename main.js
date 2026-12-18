@@ -6,6 +6,7 @@ import '@fontsource/barlow-condensed/600.css'
 import '@fontsource/barlow-condensed/700-italic.css'
 import './style.css'
 import './bench.css'
+import {packShelf,connectPacks} from './packs'
 import {createIcons,ListChecks,House,Briefcase,Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee} from 'lucide'
 import {initial,parts,slots,bill,simulate,loads} from './engine'
 import {steps} from './guide'
@@ -45,10 +46,10 @@ function toast(t){
 function menu(){
  viewer?.dispose();viewer=null
  const progress=b.job>0||b.contract!=null||b.step>0||JSON.stringify(b)!==JSON.stringify(initial())
- app.innerHTML=`<div id="world" inert></div>
- <main id="menu">
+ app.innerHTML=`<main id="menu"><section class="garageHero">
+ <div id="world" inert></div>
  <div class="menuContent">
- <small><em>///</em> GARAGE 01</small>
+ <small><em>///</em> GARAGE 01 · FREE BUILD</small>
  <h1>RIG<span>SIM</span></h1>
  <p>Collect parts from four stations, then build your PC at the workbench. Follow the checklist at your own pace.</p>
  ${btn('new','Start new build','arrow-right','primary')}
@@ -56,7 +57,9 @@ function menu(){
  <div class="menuLinks">
  ${state.saved.length?btn('builds','Saved builds ('+state.saved.length+')','layers'):''}
  ${progress?btn('clear','Clear progress','trash-2'):''}
- </div></div></main>`
+ </div></div></section>
+ ${packShelf()}</main>`
+ connectPacks(app)
  refresh()
  const empty=initial()
  try{viewer=start($('#world'),empty,simulate(empty),{preview:true})}
