@@ -14,8 +14,11 @@ async function badge(){
  assert.ok(box.x>290&&box.y<30&&box.x+box.width<=390)
 }
 await badge()
+const tip=p.getByText('Best experienced on desktop',{exact:true})
+assert.ok(await tip.isVisible())
 await p.tap('[data-a=new]')
 await p.waitForSelector('.walking #touchPad')
+assert.ok(await tip.isHidden())
 await badge()
 await p.waitForTimeout(800)
 await p.screenshot({path:'/tmp/wmob.png'})

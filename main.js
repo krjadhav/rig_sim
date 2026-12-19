@@ -7,10 +7,10 @@ import '@fontsource/barlow-condensed/700-italic.css'
 import './style.css'
 import './bench.css'
 import {packShelf,connectPacks} from './packs'
-import {createIcons,ListChecks,House,Briefcase,Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee} from 'lucide'
+import {createIcons,ListChecks,House,Monitor,Briefcase,Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee} from 'lucide'
 import {initial,parts,slots,bill,simulate,loads} from './engine'
 import {steps} from './guide'
-const icons={ListChecks,House,Briefcase,Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee}
+const icons={ListChecks,House,Monitor,Briefcase,Mouse,Wrench,Activity,Layers,Volume2,VolumeX,Settings,ChevronRight,ChevronLeft,Check,Plus,Cpu,Box,BookOpen,ArrowRight,Play,Zap,Thermometer,Fan,ShieldCheck,Pencil,Maximize,Minimize,ZoomIn,ZoomOut,RotateCcw,X,ExternalLink,ShoppingCart,Save,Copy,Trash2,Info,Camera,Expand,TriangleAlert,IndianRupee}
 const $=q=>document.querySelector(q), app=$('#app'), modal=$('dialog')
 const icon=n=>'<i data-lucide="'+n+'"></i>'
 const btn=(a,t,n='',cl='')=>`<button data-a="${a}" class="${cl}" title="${t}">${n?icon(n):''}${cl.includes('solo')?'':t}</button>`
@@ -52,6 +52,7 @@ function menu(){
  <small><em>///</em> GARAGE 01 · FREE BUILD</small>
  <h1>RIG<span>SIM</span></h1>
  <p>Collect parts from four stations, then build your PC at the workbench. Follow the checklist at your own pace.</p>
+ <div class="desktopTip">${icon('monitor')}Best experienced on desktop</div>
  ${btn('new','Start new build','arrow-right','primary')}
  ${progress?btn('resume',(b.job===complete?'View finished build':'Resume build')+' · '+(b.collected<supplies.length?b.collected+'/'+supplies.length+' collected':b.job+'/'+complete),'wrench','secondary'):''}
  <div class="menuLinks">

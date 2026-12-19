@@ -187,7 +187,10 @@ u{font-size:11px;color:var(--green);text-decoration:none}
 #touchPad{display:none}
 #walkUI #touchPad button{font-size:20px;touch-action:none;padding:0;background:#0c1119b0}
 #walkUI #touchPad button:active{background:var(--o);color:black}
+.desktopTip{display:none}
 @media(pointer:coarse),(max-width:740px){
+ .desktopTip{display:flex;align-items:center;gap:8px;color:#e4e8ee;font-size:13px;font-weight:550}
+ .desktopTip svg{width:17px;height:17px;color:var(--o)}
  #walkUI #walkHelp{display:none}
  #touchPad{position:absolute;left:18px;bottom:18px;display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:46px 46px;gap:4px}
  #touchPad button:first-child{grid-column:2}
