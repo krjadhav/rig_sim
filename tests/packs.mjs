@@ -5,7 +5,7 @@ import pkg from '../package.json' with {type:'json'}
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
 try{
  const page=await browser.newPage()
- const amounts={pl_UDXPmFtVrSY3PM:3000,pl_UDXSDERWbRerDp:4000,pl_UDXVE6pg5IB8u7:5500}
+ const amounts={pl_UDXPmFtVrSY3PM:3999,pl_UDXSDERWbRerDp:4999,pl_UDXVE6pg5IB8u7:5999,pl_UDlHkdf0y1ILFH:12599}
  let mismatch=true
  await page.route('https://api.razorpay.com/v1/payment_buttons/*/button_details',route=>{
   const id=route.request().url().split('/').at(-2)
@@ -17,18 +17,19 @@ try{
   body:`document.currentScript.parentElement.insertAdjacentHTML('beforeend','<a href="#">Pay Now</a>')`
  }))
  await page.goto(process.argv[2]||'http://localhost:5173/',{waitUntil:'domcontentloaded'})
- const panels=page.locator('.pack')
+ const panels=page.locator('[data-offer]')
  await panels.first().waitFor()
- assert.equal(await panels.count(),3)
+ assert.equal(await panels.count(),4)
  assert.equal(await page.locator('#version').innerText(),'v'+pkg.version)
- assert.equal(await page.locator('.allPacks strong').innerText(),'$105')
+ assert.equal(await page.locator('.allPacks summary span').innerText(),'Save $23.98')
  await panels.first().locator('summary').click()
  await page.getByText('Checkout unavailable at this price.').waitFor()
- assert.equal(await page.locator('.pack script').count(),0)
+ assert.equal(await page.locator('[data-offer] script').count(),0)
  await panels.first().locator('summary').click()
  mismatch=false
  for(const [i,id] of Object.keys(amounts).entries()){
   const panel=panels.nth(i)
+  assert.equal(await panel.locator('strong').innerText(),'$'+(amounts[id]/100).toFixed(2))
   await panel.locator('summary').click()
   await panel.locator('form a').waitFor()
   assert.equal(await panel.locator('script').getAttribute('data-payment_button_id'),id)

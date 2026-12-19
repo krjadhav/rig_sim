@@ -1,40 +1,46 @@
 import './packs.css'
 
 const packs=[
- {name:'Custom Rigs',art:'rigs',price:30,id:'pl_UDXPmFtVrSY3PM',
+ {name:'Custom Rigs',art:'rigs',cents:3999,id:'pl_UDXPmFtVrSY3PM',
   description:'Route hardline cooling loops through a multi-GPU build and tune the airflow.'},
- {name:'Data Centers',art:'servers',price:40,id:'pl_UDXSDERWbRerDp',
+ {name:'Data Centers',art:'servers',cents:4999,id:'pl_UDXSDERWbRerDp',
   description:'Wire up a server rack, then plan power and cooling for an entire data hall.'},
- {name:'Space Data Centers',art:'orbit',price:55,id:'pl_UDXVE6pg5IB8u7',
+ {name:'Space Data Centers',art:'orbit',cents:5999,id:'pl_UDXVE6pg5IB8u7',
   description:'Assemble a compute station in orbit with solar arrays and heat radiators.'}
 ]
-const bundle=105
+const bundle={name:'Complete Bundle',cents:12599,id:'pl_UDlHkdf0y1ILFH',
+ description:'Includes Custom Rigs, Data Centers and Space Data Centers.'}
+const offers=[...packs,bundle]
+const usd=cents=>'$'+(cents/100).toFixed(2)
+const savings=packs.reduce((sum,pack)=>sum+pack.cents,0)-bundle.cents
 
-export function packShelf(){
- return `<section class="expansions" aria-labelledby="packTitle">
- <h2 id="packTitle"><em>///</em> Expansion packs <small>Coming soon</small></h2>
- <div class="packList">${packs.map(pack=>`
- <details class="pack" name="expansion">
+function offerPanel(offer){
+ return `<details class="${offer===bundle?'allPacks':'pack'}" name="expansion" data-offer="${offer.id}">
   <summary>
-   <img src="/${pack.art}.webp" alt="">
-   <span class="packName">${pack.name}</span>
-   <strong>$${pack.price}</strong>
+   ${offer===bundle?`<i data-lucide="layers"></i><b>${offer.name}</b>
+    <span>Save ${usd(savings)}</span><small>All three packs</small>`:
+    `<img src="/${offer.art}.webp" alt=""><span class="packName">${offer.name}</span>`}
+   <strong>${usd(offer.cents)}</strong>
    <i data-lucide="chevron-right"></i>
   </summary>
   <div class="packInfo">
-   <p>${pack.description}</p>
+   <p>${offer.description}</p>
    <p>In development. Payment does not unlock playable content today. No release date has been set.</p>
    <div role="status"></div>
    <form></form>
   </div>
- </details>`).join('')}</div>
- <div class="allPacks"><i data-lucide="layers"></i><b>All three packs</b>
- <span>Save $${+(packs.reduce((sum,p)=>sum+p.price,0)-bundle).toFixed(2)}</span>
- <small>Bundle coming soon</small><strong>$${bundle}</strong></div>
+ </details>`
+}
+
+export function packShelf(){
+ return `<section class="expansions" aria-labelledby="packTitle">
+ <h2 id="packTitle"><em>///</em> Expansion packs <small>Coming soon</small></h2>
+ <div class="packList">${packs.map(offerPanel).join('')}</div>
+ ${offerPanel(bundle)}
  </section>`
 }
 
-async function checkout(panel,{id,price}){
+async function checkout(panel,{id,cents}){
  const status=panel.querySelector('[role=status]')
  const form=panel.querySelector('form')
  status.textContent='Checking Razorpay price…'
@@ -42,7 +48,7 @@ async function checkout(panel,{id,price}){
   const response=await fetch('https://api.razorpay.com/v1/payment_buttons/'+id+'/button_details',{signal:AbortSignal.timeout(8000)})
   if(!response.ok)throw Error()
   const {payment_link:link,is_test_mode}= (await response.json()).data
-  if(is_test_mode||link.id!==id||link.status!=='active'||link.currency!=='USD'||link.amount!==Math.round(price*100)){
+  if(is_test_mode||link.id!==id||link.status!=='active'||link.currency!=='USD'||link.amount!==cents){
    status.textContent='Checkout unavailable at this price.'
    return
   }
@@ -74,13 +80,15 @@ async function checkout(panel,{id,price}){
 }
 
 export function connectPacks(menu){
- menu.querySelectorAll('.pack').forEach((panel,i)=>{
+ offers.forEach(offer=>{
+  const panel=menu.querySelector(`[data-offer="${offer.id}"]`)
   let pending=false
   panel.ontoggle=async()=>{
-   if(!panel.open||pending||panel.querySelector('script'))return
+   if(!panel.open)return
    panel.scrollIntoView({block:'nearest'})
+   if(pending||panel.querySelector('script'))return
    pending=true
-   await checkout(panel,packs[i])
+   await checkout(panel,offer)
    pending=false
   }
  })
