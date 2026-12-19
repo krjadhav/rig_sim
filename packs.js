@@ -12,13 +12,14 @@ const bundle={name:'Complete Bundle',cents:12599,id:'pl_UDlHkdf0y1ILFH',
  description:'Includes Custom Rigs, Data Centers and Space Data Centers.'}
 const offers=[...packs,bundle]
 const usd=cents=>'$'+(cents/100).toFixed(2)
-const savings=packs.reduce((sum,pack)=>sum+pack.cents,0)-bundle.cents
+const individualTotal=packs.reduce((sum,pack)=>sum+pack.cents,0)
+const savingsPercent=Math.round(100*(individualTotal-bundle.cents)/individualTotal)
 
 function offerPanel(offer){
  return `<details class="${offer===bundle?'allPacks':'pack'}" name="expansion" data-offer="${offer.id}">
   <summary>
    ${offer===bundle?`<span class="bundleArt">${packs.map(p=>`<img src="/${p.art}.webp" alt="">`).join('')}</span>
-    <b>${offer.name}</b><span class="saving">Save ${usd(savings)}</span>`:
+    <b>${offer.name}</b><span class="saving">Save ${savingsPercent}%</span>`:
     `<img class="packArt" src="/${offer.art}.webp" alt=""><b>${offer.name}</b>`}
    <span class="packDescription">${offer.description}</span>
    <strong>${usd(offer.cents)}</strong>

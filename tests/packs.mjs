@@ -21,7 +21,7 @@ try{
  await panels.first().waitFor()
  assert.equal(await panels.count(),4)
  assert.equal(await page.locator('#version').innerText(),'v'+pkg.version)
- assert.equal(await page.locator('.allPacks .saving').innerText(),'Save $23.98')
+ assert.equal(await page.locator('.allPacks .saving').innerText(),'Save 16%')
  await panels.first().locator('summary').click()
  await page.getByText('Checkout unavailable at this price.').waitFor()
  assert.equal(await page.locator('[data-offer] script').count(),0)
