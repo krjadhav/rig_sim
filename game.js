@@ -227,10 +227,16 @@ export function start(el,b,s,ui){
  function progress(fraction){
   stroke.style.setProperty('--progress',fraction)
  }
+ let celebration
  function finish(delta){
+  clearTimeout(celebration)
   b.job=stage()+delta
   ui.sound(stage()===complete?'boot':delta>0?'snap':'lift')
   arrange()
+  // Let the diagnostics screen light up before offering the next build.
+  if(stage()===complete)celebration=setTimeout(()=>{
+   if(stage()===complete&&!walker?.active&&!document.querySelector('dialog').open)ui.onComplete?.()
+  },1000)
  }
  function driver(at,k,reverse=false){
   room.driver.position.copy(at).add(tip)
@@ -471,6 +477,7 @@ export function start(el,b,s,ui){
  if(!rush&&rigRoot.rotation.y!==restYaw){rigRoot.rotation.y=restYaw;arrange()}
  home(close)
  },view,inspect:(host,i)=>inspect(host,b,i,groups[i]),explode(){exploded=!exploded;home();arrange()},reset(n){b.job=n;exploded=false;home();arrange()},dispose(){
+ clearTimeout(celebration)
  notes.dispose();walker?.dispose();renderer.setAnimationLoop(null);observer.disconnect();controls.dispose()
  window.removeEventListener('keydown',key);window.removeEventListener('keyup',key);window.removeEventListener('blur',flush)
  scene.traverse(m=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()})

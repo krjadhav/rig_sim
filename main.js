@@ -139,8 +139,33 @@ function render(entrance=false){
  <div class="dock">${btn('walk','Step away','arrow-right')}<button id="turn" data-a="turn" hidden>↻ Turn · R</button>${btn('home','Bench','rotate-ccw')}${btn('focus','Inspect','zoom-in')}<button data-a="explode" id="explode">${icon('expand')}Explode</button>${btn('checklist','Checklist','list-checks')}</div>
  <div class="keys"><div><kbd>S</kbd> Step away</div><div>${icon('mouse')} Drag case to rotate · Scroll to zoom</div></div></footer>`
  stock();refresh()
- try{viewer=start($('#world'),b,estimate(),{entrance,hud,stock,open:click,toast,sound})}
+ try{viewer=start($('#world'),b,estimate(),{entrance,hud,stock,open:click,toast,sound,onComplete:celebrate})}
  catch(e){console.error(e);$('#objective').innerHTML='<h1>3D unavailable</h1><p>Enable WebGL 2 and reload to play.</p>'}
+}
+
+function celebrate(){
+ modal.classList.add('celebration')
+ modal.setAttribute('aria-labelledby','successTitle')
+ modal.innerHTML=`<div class="successBar"><small>${icon('check')} Assembly complete · ${complete}/${complete}</small>${btn('close','Close','x','solo')}</div>
+ <h1 id="successTitle">Congratulations! Your rig is online.</h1>
+ <p>You installed every component and powered up your PC. Test your build in Simulation or explore your next project.</p>
+ ${btn('close','Back to my rig','wrench','primary')}
+ ${packShelf({includeBundle:false})}`
+ connectPacks(modal)
+ refresh()
+ // Keep Razorpay's body-level checkout above the dialog and interactive.
+ app.inert=true
+ modal.onkeydown=e=>{if(e.key==='Escape')modal.close()}
+ modal.addEventListener('close',()=>{
+  app.inert=false
+  modal.onkeydown=null
+  modal.classList.remove('celebration')
+  modal.removeAttribute('aria-labelledby')
+  modal.replaceChildren()
+  $('nav [data-a=lab]')?.focus({preventScroll:true})
+ },{once:true})
+ modal.show()
+ modal.scrollTop=0
 }
 
 let stopPreview

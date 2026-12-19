@@ -33,11 +33,11 @@ function offerPanel(offer){
  </details>`
 }
 
-export function packShelf(){
+export function packShelf({includeBundle=true}={}){
  return `<section class="expansions" aria-labelledby="packTitle">
  <h2 id="packTitle"><em>///</em> Expansion packs <small>In development</small></h2>
  <div class="packList">${packs.map(offerPanel).join('')}</div>
- ${offerPanel(bundle)}
+ ${includeBundle?offerPanel(bundle):''}
  </section>`
 }
 
@@ -83,6 +83,7 @@ async function checkout(panel,{id,cents}){
 export function connectPacks(menu){
  offers.forEach(offer=>{
   const panel=menu.querySelector(`[data-offer="${offer.id}"]`)
+  if(!panel)return
   let pending=false
   panel.ontoggle=async()=>{
    if(!panel.open)return
