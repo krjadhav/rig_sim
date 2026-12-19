@@ -22,27 +22,33 @@ try{
  assert.equal(await panels.count(),4)
  assert.equal(await page.locator('#version').innerText(),'v'+pkg.version)
  assert.equal(await page.locator('.allPacks .saving').innerText(),'Save 16%')
- await panels.first().locator('summary').click()
- await page.getByText('Checkout unavailable at this price.').waitFor()
+ assert.equal(await page.getByText('Still in development. Payment won’t unlock the packs today. No release date has been set.').count(),0)
+ assert.equal(await page.getByText('In development').count(),0)
+ assert.equal(await page.locator('[data-offer] details,[data-offer] summary').count(),0)
+ await page.getByText('Checkout unavailable at this price.').first().waitFor()
  assert.equal(await page.locator('[data-offer] script').count(),0)
- await panels.first().locator('summary').click()
  mismatch=false
+ await page.reload({waitUntil:'domcontentloaded'})
+ await panels.first().waitFor()
  for(const [i,id] of Object.keys(amounts).entries()){
   const panel=panels.nth(i)
   assert.equal(await panel.locator('strong').innerText(),'$'+(amounts[id]/100).toFixed(2))
-  await panel.locator('summary').click()
   await panel.locator('form a').waitFor()
   assert.equal(await panel.locator('script').getAttribute('data-payment_button_id'),id)
   assert.equal(await panel.locator('[role=status]').textContent(),'')
+  const price=await panel.locator('strong').boundingBox()
+  const buy=await panel.locator('.packBuy').boundingBox()
+  assert.ok(price&&buy&&Math.abs((price.y+price.height/2)-(buy.y+buy.height/2))<24)
+  assert.ok(buy.x>=price.x+price.width-2)
  }
  for(const width of [2528,1366,768,390,320]){
   await page.setViewportSize({width,height:800})
   assert.ok(await page.locator('#menu').evaluate(m=>m.scrollWidth===m.clientWidth))
   assert.ok(await panels.evaluateAll(items=>items.every(item=>{
-   const summary=item.querySelector('summary')
-   return [...summary.querySelectorAll("b,strong,.packDescription")].every(el=>{
-    const box=el.getBoundingClientRect(),bounds=summary.getBoundingClientRect()
-    return box.width>0&&box.left>=bounds.left&&box.right<=bounds.right
+   const bounds=item.getBoundingClientRect()
+   return [...item.querySelectorAll("b,strong,.packDescription,.packBuy")].every(el=>{
+    const box=el.getBoundingClientRect()
+    return box.width>0&&box.left>=bounds.left-1&&box.right<=bounds.right+1
    })
   })))
   const badge=await page.locator('#version').boundingBox()

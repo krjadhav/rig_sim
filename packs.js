@@ -16,26 +16,22 @@ const individualTotal=packs.reduce((sum,pack)=>sum+pack.cents,0)
 const savingsPercent=Math.round(100*(individualTotal-bundle.cents)/individualTotal)
 
 function offerPanel(offer){
- return `<details class="${offer===bundle?'allPacks':'pack'}" name="expansion" data-offer="${offer.id}">
-  <summary>
-   ${offer===bundle?`<span class="bundleArt">${packs.map(p=>`<img src="/${p.art}.webp" alt="">`).join('')}</span>
-    <b>${offer.name}</b><span class="saving">Save ${savingsPercent}%</span>`:
-    `<img class="packArt" src="/${offer.art}.webp" alt=""><b>${offer.name}</b>`}
-   <span class="packDescription">${offer.description}</span>
-   <strong>${usd(offer.cents)}</strong>
-   <i data-lucide="chevron-right"></i>
-  </summary>
-  <div class="packInfo">
-   <p>Still in development. Payment won’t unlock the packs today. No release date has been set.</p>
+ return `<article class="${offer===bundle?'allPacks':'pack'}" data-offer="${offer.id}">
+  ${offer===bundle?`<span class="bundleArt">${packs.map(p=>`<img src="/${p.art}.webp" alt="">`).join('')}</span>
+   <b>${offer.name}</b><span class="saving">Save ${savingsPercent}%</span>`:
+   `<img class="packArt" src="/${offer.art}.webp" alt=""><b>${offer.name}</b>`}
+  <span class="packDescription">${offer.description}</span>
+  <strong>${usd(offer.cents)}</strong>
+  <div class="packBuy">
    <div role="status"></div>
    <form></form>
   </div>
- </details>`
+ </article>`
 }
 
 export function packShelf({includeBundle=true}={}){
  return `<section class="expansions" aria-labelledby="packTitle">
- <h2 id="packTitle"><em>///</em> Expansion packs <small>In development</small></h2>
+ <h2 id="packTitle"><em>///</em> Expansion packs</h2>
  <div class="packList">${packs.map(offerPanel).join('')}</div>
  ${includeBundle?offerPanel(bundle):''}
  </section>`
@@ -69,29 +65,20 @@ async function checkout(panel,{id,cents}){
    observer.disconnect()
    clearTimeout(timeout)
    form.replaceChildren()
-   status.textContent='Razorpay unavailable. Reopen this pack to retry.'
+   status.textContent='Razorpay unavailable. Reload to retry.'
   }
   const timeout=setTimeout(failed,12000)
   script.onerror=failed
   observer.observe(form,{childList:true,subtree:true})
   form.append(script)
  }catch{
-  status.textContent='Couldn’t verify the price. Reopen this pack to retry.'
+  status.textContent='Couldn’t verify the price. Reload to retry.'
  }
 }
 
 export function connectPacks(menu){
  offers.forEach(offer=>{
   const panel=menu.querySelector(`[data-offer="${offer.id}"]`)
-  if(!panel)return
-  let pending=false
-  panel.ontoggle=async()=>{
-   if(!panel.open)return
-   panel.scrollIntoView({block:'nearest'})
-   if(pending||panel.querySelector('script'))return
-   pending=true
-   await checkout(panel,offer)
-   pending=false
-  }
+  if(panel)checkout(panel,offer)
  })
 }
