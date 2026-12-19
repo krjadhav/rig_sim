@@ -21,7 +21,7 @@ try{
  await panels.first().waitFor()
  assert.equal(await panels.count(),4)
  assert.equal(await page.locator('#version').innerText(),'v'+pkg.version)
- assert.equal(await page.locator('.allPacks summary span').innerText(),'Save $23.98')
+ assert.equal(await page.locator('.allPacks .saving').innerText(),'Save $23.98')
  await panels.first().locator('summary').click()
  await page.getByText('Checkout unavailable at this price.').waitFor()
  assert.equal(await page.locator('[data-offer] script').count(),0)
@@ -35,9 +35,16 @@ try{
   assert.equal(await panel.locator('script').getAttribute('data-payment_button_id'),id)
   assert.equal(await panel.locator('[role=status]').textContent(),'')
  }
- for(const width of [1366,768,390,320]){
+ for(const width of [2528,1366,768,390,320]){
   await page.setViewportSize({width,height:800})
   assert.ok(await page.locator('#menu').evaluate(m=>m.scrollWidth===m.clientWidth))
+  assert.ok(await panels.evaluateAll(items=>items.every(item=>{
+   const summary=item.querySelector('summary')
+   return [...summary.querySelectorAll("b,strong,.packDescription")].every(el=>{
+    const box=el.getBoundingClientRect(),bounds=summary.getBoundingClientRect()
+    return box.width>0&&box.left>=bounds.left&&box.right<=bounds.right
+   })
+  })))
   const badge=await page.locator('#version').boundingBox()
   assert.ok(badge.x>width-80&&badge.y<20)
  }

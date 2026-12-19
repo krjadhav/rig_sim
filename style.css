@@ -131,13 +131,13 @@ u{font-size:11px;color:var(--green);text-decoration:none}
 #turn{color:#91f8eb;white-space:nowrap}
 @media(max-width:560px){.dock:has(#turn:not([hidden])) #explode{display:none}}
 #menu{position:fixed;inset:0;overflow:auto;background:#090d14}
-.garageHero{position:relative;display:flex;align-items:center;min-height:clamp(440px,55dvh,680px);isolation:isolate}
+.garageHero{position:relative;display:flex;align-items:center;min-height:clamp(412px,48dvh,680px);isolation:isolate}
 .garageHero #world{overflow:hidden}
 .garageHero #world,.garageHero:before{position:absolute;inset:0;z-index:-2}
 .garageHero:before{content:"";z-index:-1;background:linear-gradient(90deg,#080c12fa,#090d14d9 23%,transparent 64%),linear-gradient(0deg,#090d14,transparent 25%)}
-.menuContent{width:min(330px,32vw);margin:auto 0 auto 6vw;padding:32px 0}
+.menuContent{width:clamp(310px,25vw,430px);margin:auto 0 auto 6vw;padding:32px 0}
 .menuContent small{display:flex;align-items:center;gap:14px;color:#fff;letter-spacing:3px;font-size:12px}
-.menuContent h1{font:italic 700 min(9vw,118px)/1 'Barlow Condensed';letter-spacing:-.035em;margin:10px 0}
+.menuContent h1{font:italic 700 clamp(90px,8vw,154px)/1 'Barlow Condensed';letter-spacing:-.035em;margin:10px 0}
 .menuContent span,#objective button{color:var(--o)}
 .menuContent p{margin:16px 0 30px;color:#e4e8ee;line-height:1.6;font-size:16px;text-shadow:0 1px 4px #000}
 .menuContent .primary,.menuContent .secondary{height:52px;justify-content:space-between;padding:0 19px;border-radius:6px;font-size:15px}
@@ -157,7 +157,7 @@ u{font-size:11px;color:var(--green);text-decoration:none}
 .steps .current{color:var(--o);background:#ff762e15;font-weight:650}
 .steps svg{width:14px}
 @media(max-width:740px){
- .garageHero{min-height:clamp(510px,67dvh,700px);padding-top:215px}
+ .garageHero{min-height:clamp(470px,62dvh,640px);padding-top:215px}
  .garageHero:before{background:linear-gradient(0deg,#090d14 20%,#090d14e8 42%,transparent 70%)}
  .menuContent{width:min(88vw,360px);margin:auto auto 0;padding:22px 0}
  .menuContent h1{font-size:64px;margin:4px 0}
@@ -203,3 +203,5 @@ u{font-size:11px;color:var(--green);text-decoration:none}
 .walking.locked #walkUI button{pointer-events:none}
 #walkUI #use{max-width:96vw}
 .walking #toast{pointer-events:none}
+
+@media(min-width:1600px){.menuContent p{font-size:19px}.menuContent .primary,.menuContent .secondary{height:58px;font-size:17px}}
